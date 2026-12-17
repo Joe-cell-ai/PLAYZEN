@@ -159,7 +159,17 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             Log.d(TAG, "onCreateOptionsMenu() called with: "
                     + "menu = [" + menu + "], inflater = [" + inflater + "]");
         }
-        inflater.inflate(R.menu.menu_main_fragment, menu);
+        // The subscriptions destination has its own channel-filter search field.
+        // Do not also expose the global video-search action there: showing both search
+        // actions is confusing and makes the subscriptions toolbar look duplicated.
+        final int selectedTabPosition = binding == null ? -1 : binding.pager.getCurrentItem();
+        final boolean subscriptionsTabSelected = selectedTabPosition >= 0
+                && selectedTabPosition < tabsList.size()
+                && tabsList.get(selectedTabPosition).getTabId()
+                == Tab.Type.SUBSCRIPTIONS.getTabId();
+        if (!subscriptionsTabSelected) {
+            inflater.inflate(R.menu.menu_main_fragment, menu);
+        }
 
         final ActionBar supportActionBar = activity.getSupportActionBar();
         if (supportActionBar != null) {
@@ -278,6 +288,9 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             Log.d(TAG, "onTabSelected() called with: selectedTab = [" + selectedTab + "]");
         }
         updateTitleForTab(selectedTab.getPosition());
+        // Rebuild the action menu when switching between Home and Subscriptions so
+        // the global video-search action is present only on destinations that use it.
+        activity.invalidateOptionsMenu();
     }
 
     @Override
