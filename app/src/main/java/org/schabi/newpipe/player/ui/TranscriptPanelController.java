@@ -194,7 +194,7 @@ final class TranscriptPanelController {
             final JSONObject json = new JSONObject(response.body().string());
             final String translated = json.getJSONObject("responseData")
                     .getString("translatedText");
-            return Html.fromHtml(translated, Html.FROM_HTML_MODE_LEGACY).toString();
+            return Html.fromHtml(translated).toString();
         }
     }
 
