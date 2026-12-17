@@ -1,7 +1,8 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground">
 
     <include
         android:id="@+id/toolbar_layout"
@@ -11,7 +12,6 @@
         android:id="@+id/loader"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-    android:background="?android:attr/windowBackground"
         android:layout_marginTop="150dp"
         android:layout_marginBottom="100dp"
         android:layout_centerHorizontal="true"
