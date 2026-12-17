@@ -5,16 +5,15 @@
     android:layout_height="match_parent">
 
     <androidx.recyclerview.widget.RecyclerView
-        android:id="@kid/items_list"
+        android:id="@+id/items_list"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scrollbars="vertical"
         android:visibility="gone"
         tools:listitem="@layout/list_channel_item" />
 
-    <!--ERROR PANEL-->
     <include
-        android:id="@kid/error_panel"
+        android:id="@+id/error_panel"
         layout="@layout/error_panel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
@@ -25,7 +24,7 @@
         tools:visibility="visible" />
 
     <include
-        android:id="@kid/empty_state_view"
+        android:id="@+id/empty_state_view"
         layout="@layout/list_empty_view"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
