@@ -34,10 +34,15 @@ public class TabsJsonHelperTest {
     }
 
     @Test
-    public void testHomeIsFirstDefaultTab() {
+    public void testDefaultTabsUsePrimaryNavigationOrder() {
         final List<Tab> defaultTabs = TabsJsonHelper.getDefaultTabs();
 
+        assertEquals(5, defaultTabs.size());
         assertEquals(Tab.Type.HOME.getTabId(), defaultTabs.get(0).getTabId());
+        assertEquals(Tab.Type.MUSIC.getTabId(), defaultTabs.get(1).getTabId());
+        assertEquals(Tab.Type.SEARCH.getTabId(), defaultTabs.get(2).getTabId());
+        assertEquals(Tab.Type.LIBRARY.getTabId(), defaultTabs.get(3).getTabId());
+        assertEquals(Tab.Type.DOWNLOADS.getTabId(), defaultTabs.get(4).getTabId());
     }
 
     @Test
