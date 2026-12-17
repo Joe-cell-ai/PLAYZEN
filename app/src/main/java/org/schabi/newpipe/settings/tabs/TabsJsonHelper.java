@@ -21,10 +21,9 @@ public final class TabsJsonHelper {
 
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
             Tab.Type.HOME.getTab(),
-            Tab.Type.MUSIC.getTab(),
-            Tab.Type.SEARCH.getTab(),
-            Tab.Type.LIBRARY.getTab(),
-            Tab.Type.DOWNLOADS.getTab());
+            Tab.Type.FEED.getTab(),
+            Tab.Type.SUBSCRIPTIONS.getTab(),
+            Tab.Type.BOOKMARKS.getTab());
 
     private TabsJsonHelper() { }
 
@@ -55,6 +54,17 @@ public final class TabsJsonHelper {
             }
 
             final JsonArray tabsArray = outerJsonObject.getArray(JSON_TABS_ARRAY_KEY, null);
+
+            // Migrate the five-destination navigation introduced by the redesign back to
+            // NewPipe's native tab set while retaining Home as the replacement for Live.
+            final boolean hasLegacyRedesignTab = tabsArray.streamAsJsonObjects()
+                    .anyMatch(tab -> {
+                        final int tabId = tab.getInt("tab_id", -1);
+                        return tabId >= 11 && tabId <= 14;
+                    });
+            if (hasLegacyRedesignTab) {
+                return getDefaultTabs();
+            }
 
             final var returnTabs = tabsArray.streamAsJsonObjects()
                     .map(Tab::from)

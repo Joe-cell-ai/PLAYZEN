@@ -34,15 +34,25 @@ public class TabsJsonHelperTest {
     }
 
     @Test
-    public void testDefaultTabsUsePrimaryNavigationOrder() {
+    public void testDefaultTabsPreserveNativeNewPipeDestinations() {
         final List<Tab> defaultTabs = TabsJsonHelper.getDefaultTabs();
 
-        assertEquals(5, defaultTabs.size());
+        assertEquals(4, defaultTabs.size());
         assertEquals(Tab.Type.HOME.getTabId(), defaultTabs.get(0).getTabId());
-        assertEquals(Tab.Type.MUSIC.getTabId(), defaultTabs.get(1).getTabId());
-        assertEquals(Tab.Type.SEARCH.getTabId(), defaultTabs.get(2).getTabId());
-        assertEquals(Tab.Type.LIBRARY.getTabId(), defaultTabs.get(3).getTabId());
-        assertEquals(Tab.Type.DOWNLOADS.getTabId(), defaultTabs.get(4).getTabId());
+        assertEquals(Tab.Type.FEED.getTabId(), defaultTabs.get(1).getTabId());
+        assertEquals(Tab.Type.SUBSCRIPTIONS.getTabId(), defaultTabs.get(2).getTabId());
+        assertEquals(Tab.Type.BOOKMARKS.getTabId(), defaultTabs.get(3).getTabId());
+    }
+
+    @Test
+    public void testLegacyFiveDestinationNavigationMigratesToNativeTabs()
+            throws TabsJsonHelper.InvalidJsonException {
+        final String legacyTabsJson = "{\\"tabs\\":["
+                + "{\\"tab_id\\":10},{\\"tab_id\\":11},{\\"tab_id\\":12},"
+                + "{\\"tab_id\\":13},{\\"tab_id\\":14}]}";
+
+        final List<Tab> tabs = TabsJsonHelper.getTabsFromJson(legacyTabsJson);
+        assertEquals(TabsJsonHelper.getDefaultTabs(), tabs);
     }
 
     @Test
