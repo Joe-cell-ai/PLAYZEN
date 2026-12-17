@@ -4,35 +4,67 @@
 
 package org.schabi.newpipe.fragments.list.kiosk;
 
+import android.content.Context;
+import android.content.SharedPreferences;
 import android.os.Bundle;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.preference.PreferenceManager;
 
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import io.reactivex.rxjava3.core.Single;
+import io.reactivex.rxjava3.disposables.CompositeDisposable;
+import io.reactivex.rxjava3.schedulers.Schedulers;
+
+import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.history.model.StreamHistoryEntry;
+import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
+import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
+import org.schabi.newpipe.extractor.kiosk.KioskInfo;
 import org.schabi.newpipe.extractor.kiosk.KioskList;
+import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.ServiceHelper;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 /**
- * PLAYZEN's Home discovery feed. It prefers a non-live kiosk when a service's default kiosk
- * is a live feed, while retaining the service's native extractor and pagination implementation.
+ * PLAYZEN Home discovery feed with local, privacy-respecting recommendation ranking.
+ *
+ * The extractor supplies the videos. Local watch history, subscribed channels and enabled
+ * search history only influence their ordering; no history is uploaded or sent to a service.
  */
-public final class HomeFragment extends KioskFragment {
+public final class HomeFragment extends DefaultKioskFragment {
     private static final String TRENDING = "trending";
     private static final String POPULAR = "popular";
     private static final String LIVE = "live";
+    private static final int MAX_HISTORY_SIGNALS = 96;
+    private static final int MAX_SEARCH_INTERESTS = 20;
+
+    private final CompositeDisposable personalizationDisposables = new CompositeDisposable();
+    private Map<String, Integer> channelAffinity = Collections.emptyMap();
+    private List<String> searchInterests = Collections.emptyList();
+    private boolean personalizationReady;
 
     @Override
     public void onCreate(@Nullable final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         selectDiscoveryKiosk();
+        loadPersonalizationSignals();
     }
 
     @Override
@@ -41,6 +73,26 @@ public final class HomeFragment extends KioskFragment {
         if (selectDiscoveryKiosk()) {
             reloadContent();
         }
+    }
+
+    @Override
+    public void onDestroy() {
+        personalizationDisposables.dispose();
+        super.onDestroy();
+    }
+
+    @Override
+    public void handleResult(@NonNull final KioskInfo result) {
+        super.handleResult(result);
+        rankCurrentItems();
+    }
+
+    @Override
+    public void handleNextItems(
+            @NonNull final ListExtractor.InfoItemsPage<StreamInfoItem> result
+    ) {
+        super.handleNextItems(result);
+        rankCurrentItems();
     }
 
     private boolean selectDiscoveryKiosk() {
@@ -106,5 +158,145 @@ public final class HomeFragment extends KioskFragment {
             }
         }
         return null;
+    }
+
+    private void loadPersonalizationSignals() {
+        final Context context = requireContext();
+        final SharedPreferences preferences =
+                PreferenceManager.getDefaultSharedPreferences(context);
+        final HistoryRecordManager historyManager = new HistoryRecordManager(context);
+
+        final Single<List<StreamHistoryEntry>> watchHistory;
+        if (preferences.getBoolean(context.getString(R.string.enable_watch_history_key), false)) {
+            watchHistory = historyManager.getStreamHistorySortedById()
+                    .firstOrError()
+                    .map(entries -> new ArrayList<>(entries));
+        } else {
+            watchHistory = Single.just(Collections.emptyList());
+        }
+
+        final Single<List<String>> searchHistory;
+        if (preferences.getBoolean(context.getString(R.string.enable_search_history_key), false)) {
+            searchHistory = historyManager.getRelatedSearches(
+                    "", MAX_SEARCH_INTERESTS, MAX_SEARCH_INTERESTS)
+                    .firstOrError()
+                    .map(entries -> new ArrayList<>(entries));
+        } else {
+            searchHistory = Single.just(Collections.emptyList());
+        }
+
+        final Single<List<SubscriptionEntity>> subscriptions =
+                NewPipeDatabase.getInstance(context).subscriptionDAO().getAll().firstOrError();
+
+        personalizationDisposables.add(Single.zip(
+                watchHistory,
+                subscriptions,
+                searchHistory,
+                HomeFragment::buildPersonalizationSignals
+        ).subscribeOn(Schedulers.io())
+                .observeOn(AndroidSchedulers.mainThread())
+                .subscribe(signals -> {
+                    channelAffinity = signals.channelAffinity;
+                    searchInterests = signals.searchInterests;
+                    personalizationReady = true;
+                    rankCurrentItems();
+                }, throwable -> {
+                    // Discovery remains usable when local personalization data is unavailable.
+                    personalizationReady = true;
+                    rankCurrentItems();
+                }));
+    }
+
+    private static PersonalizationSignals buildPersonalizationSignals(
+            final List<StreamHistoryEntry> historyEntries,
+            final List<SubscriptionEntity> subscriptions,
+            final List<String> searches
+    ) {
+        final Map<String, Integer> affinity = new HashMap<>();
+        final List<StreamHistoryEntry> recentHistory = new ArrayList<>(historyEntries);
+        recentHistory.sort((left, right) ->
+                right.getAccessDate().compareTo(left.getAccessDate()));
+
+        int historyPosition = 0;
+        for (final StreamHistoryEntry entry : recentHistory) {
+            final String uploader = normalize(entry.getStreamEntity().getUploader());
+            if (!uploader.isEmpty()) {
+                final int recencyScore = Math.max(1, 24 - Math.min(23, historyPosition / 4));
+                final int repeatScore = (int) Math.min(20L, entry.getRepeatCount());
+                affinity.merge(uploader, recencyScore + repeatScore, Integer::sum);
+            }
+            historyPosition++;
+            if (historyPosition >= MAX_HISTORY_SIGNALS) {
+                break;
+            }
+        }
+
+        for (final SubscriptionEntity subscription : subscriptions) {
+            final String channel = normalize(subscription.getName());
+            if (!channel.isEmpty()) {
+                affinity.merge(channel, 32, Integer::sum);
+            }
+        }
+
+        final List<String> interests = new ArrayList<>();
+        for (final String search : searches) {
+            final String term = normalize(search);
+            if (term.length() >= 3 && !interests.contains(term)) {
+                interests.add(term);
+            }
+            if (interests.size() >= MAX_SEARCH_INTERESTS) {
+                break;
+            }
+        }
+
+        return new PersonalizationSignals(affinity, interests);
+    }
+
+    private void rankCurrentItems() {
+        if (!personalizationReady || infoListAdapter == null) {
+            return;
+        }
+
+        final List<InfoItem> items = infoListAdapter.getItemsList();
+        if (items.size() < 2) {
+            return;
+        }
+
+        items.sort((left, right) -> Integer.compare(
+                recommendationScore(right), recommendationScore(left)));
+        infoListAdapter.notifyDataSetChanged();
+    }
+
+    private int recommendationScore(final InfoItem item) {
+        if (!(item instanceof StreamInfoItem)) {
+            return 0;
+        }
+
+        final StreamInfoItem stream = (StreamInfoItem) item;
+        int score = channelAffinity.getOrDefault(normalize(stream.getUploaderName()), 0);
+        final String title = normalize(stream.getName());
+        for (final String interest : searchInterests) {
+            if (title.contains(interest)) {
+                score += 12;
+            }
+        }
+        return score;
+    }
+
+    private static String normalize(@Nullable final String value) {
+        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    }
+
+    private static final class PersonalizationSignals {
+        private final Map<String, Integer> channelAffinity;
+        private final List<String> searchInterests;
+
+        private PersonalizationSignals(
+                final Map<String, Integer> channelAffinity,
+                final List<String> searchInterests
+        ) {
+            this.channelAffinity = channelAffinity;
+            this.searchInterests = searchInterests;
+        }
     }
 }
