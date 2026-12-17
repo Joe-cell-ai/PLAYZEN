@@ -128,6 +128,9 @@ public final class HomeFragment extends DefaultKioskFragment {
 
             final String selectedUrl = kioskList.getListLinkHandlerFactoryByType(selectedKiosk)
                     .fromId(selectedKiosk).getUrl();
+            kioskTranslatedName = requireContext().getString(R.string.home);
+            name = kioskTranslatedName;
+
             final boolean changed = serviceId != selectedServiceId
                     || !selectedKiosk.equals(kioskId)
                     || !selectedUrl.equals(url);
@@ -138,8 +141,6 @@ public final class HomeFragment extends DefaultKioskFragment {
             serviceId = selectedServiceId;
             kioskId = selectedKiosk;
             url = selectedUrl;
-            kioskTranslatedName = requireContext().getString(R.string.home);
-            name = kioskTranslatedName;
             currentInfo = null;
             currentNextPage = null;
             return true;
