@@ -87,6 +87,11 @@
         <item name="toolbarSearchColor">@color/contrastColor</item>
     </style>
 
+    <style name="PlayerControlsTheme" parent="WhiteTintTheme">
+        <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="colorControlActivated">@color/dark_settings_accent_color</item>
+    </style>
+
     <style name="WhiteTintTheme">
         <item name="tint">@color/white</item>
         <item name="iconTint">@color/white</item>
