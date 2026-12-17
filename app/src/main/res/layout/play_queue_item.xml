@@ -5,10 +5,10 @@
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selector"
+    android:background="@drawable/ui_surface_ripple"
     android:clickable="true"
     android:focusable="true"
-    android:foreground="?attr/selectableItemBackground">
+    android:foreground="?attr/selectableItemBackground"\n    android:layout_marginHorizontal="6dp"\n    android:layout_marginVertical="3dp">
 
     <ImageView
         android:id="@+id/itemThumbnailView"
