@@ -77,6 +77,7 @@ import org.schabi.newpipe.fragments.detail.VideoDetailFragment;
 import org.schabi.newpipe.fragments.list.comments.CommentRepliesFragment;
 import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.feed.notifications.NotificationWorker;
+import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
@@ -730,6 +731,12 @@ public class MainActivity extends AppCompatActivity {
                 getSupportFragmentManager().findFragmentById(R.id.fragment_holder);
         if (!(fragment instanceof SearchFragment)) {
             toolbarLayoutBinding.toolbarSearchContainer.getRoot().setVisibility(View.GONE);
+        }
+        // A standalone subscriptions screen owns its channel-filter search action.
+        // Remove the main-fragment video-search action if it is still contributed
+        // while the subscriptions destination is on the back stack.
+        if (fragment instanceof SubscriptionFragment) {
+            menu.removeItem(R.id.action_search);
         }
 
         final ActionBar actionBar = getSupportActionBar();
