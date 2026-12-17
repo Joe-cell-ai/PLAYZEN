@@ -905,4 +905,18 @@
     <string name="api23_requirement_dialog_title">NewPipe is dropping support for Android 5</string>
     <string name="api23_requirement_dialog_message">Unfortunately NewPipe depends on a few libraries that dropped support for Android 5.0 and 5.1. The next NewPipe release will therefore only work on devices with Android 6 or higher, sadly. Read more in the blogpost.</string>
     <string name="api23_requirement_dialog_blogpost">Blogpost</string>
+    <string name="transcript_title">Search transcript</string>
+    <string name="transcript_translate">Translate transcript</string>
+    <string name="transcript_choose_source">Choose subtitle language</string>
+    <string name="transcript_translate_to">Translate into</string>
+    <string name="transcript_search_hint">Search words in this video</string>
+    <string name="transcript_loading">Loading subtitles…</string>
+    <string name="transcript_unavailable">No subtitle tracks are available for this video.</string>
+    <string name="transcript_parse_error">The selected subtitle format could not be read.</string>
+    <string name="transcript_load_error">Could not load or translate this transcript. Check your connection and try again.</string>
+    <string name="translate_description">Translate description</string>
+    <string name="translate_description_to">Translate description into</string>
+    <string name="translating_description">Translating…</string>
+    <string name="show_original_description">Show original</string>
+    <string name="description_translation_failed">Description translation failed. Check your connection and try again.</string>
 </resources>
