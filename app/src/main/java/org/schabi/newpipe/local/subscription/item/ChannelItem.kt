@@ -22,9 +22,9 @@ class ChannelItem(
     enum class ItemVersion { NORMAL, MINI, GRID }
 
     fun matches(query: String): Boolean {
-        return infoItem.name.contains(query, ignoreCase = true)
-            || infoItem.url.contains(query, ignoreCase = true)
-            || infoItem.description.orEmpty().contains(query, ignoreCase = true)
+        return infoItem.name.contains(query, ignoreCase = true) ||
+            infoItem.url.contains(query, ignoreCase = true) ||
+            infoItem.description.orEmpty().contains(query, ignoreCase = true)
     }
 
     override fun getLayout(): Int = when (itemVersion) {
