@@ -20,10 +20,11 @@ public final class TabsJsonHelper {
     private static final String JSON_TABS_ARRAY_KEY = "tabs";
 
     private static final List<Tab> FALLBACK_INITIAL_TABS_LIST = List.of(
-            Tab.Type.DEFAULT_KIOSK.getTab(),
-            Tab.Type.FEED.getTab(),
-            Tab.Type.SUBSCRIPTIONS.getTab(),
-            Tab.Type.BOOKMARKS.getTab());
+            Tab.Type.HOME.getTab(),
+            Tab.Type.MUSIC.getTab(),
+            Tab.Type.SEARCH.getTab(),
+            Tab.Type.LIBRARY.getTab(),
+            Tab.Type.DOWNLOADS.getTab());
 
     private TabsJsonHelper() { }
 

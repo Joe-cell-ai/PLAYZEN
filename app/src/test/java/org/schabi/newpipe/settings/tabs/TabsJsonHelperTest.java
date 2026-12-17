@@ -34,6 +34,30 @@ public class TabsJsonHelperTest {
     }
 
     @Test
+    public void testDefaultTabsUsePrimaryNavigationOrder() {
+        final List<Tab> defaultTabs = TabsJsonHelper.getDefaultTabs();
+
+        assertEquals(5, defaultTabs.size());
+        assertEquals(Tab.Type.HOME.getTabId(), defaultTabs.get(0).getTabId());
+        assertEquals(Tab.Type.MUSIC.getTabId(), defaultTabs.get(1).getTabId());
+        assertEquals(Tab.Type.SEARCH.getTabId(), defaultTabs.get(2).getTabId());
+        assertEquals(Tab.Type.LIBRARY.getTabId(), defaultTabs.get(3).getTabId());
+        assertEquals(Tab.Type.DOWNLOADS.getTabId(), defaultTabs.get(4).getTabId());
+    }
+
+    @Test
+    public void testHomeTabSerialization() throws JsonParserException {
+        final Tab.HomeTab homeTab = new Tab.HomeTab();
+        final String json = TabsJsonHelper.getJsonToSave(List.of(homeTab));
+        final JsonObject outerJson = JsonParser.object().from(json);
+        final JsonObject homeJson = (JsonObject) outerJson.getArray(JSON_TABS_ARRAY_KEY).get(0);
+        final Tab restoredTab = Tab.from(homeJson);
+
+        assertTrue(restoredTab instanceof Tab.HomeTab);
+        assertEquals(homeTab.getTabId(), restoredTab.getTabId());
+    }
+
+    @Test
     public void testInvalidIdRead() throws TabsJsonHelper.InvalidJsonException {
         final int blankTabId = Tab.Type.BLANK.getTabId();
         final String emptyTabsJson = "{\"" + JSON_TABS_ARRAY_KEY + "\":["

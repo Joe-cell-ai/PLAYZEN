@@ -1,4 +1,4 @@
-name: Android build and tests
+name: Android build and unit tests
 
 on:
   pull_request:
@@ -6,20 +6,27 @@ on:
       - main
   push:
     branches:
-      - feature/advanced-player-controls
+      - main
+      - feature/youtube-music-redesign
   workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: android-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  android:
+  build:
+    name: Build Android app and run unit tests
     runs-on: ubuntu-24.04
+    timeout-minutes: 60
     steps:
       - name: Check out source
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -28,17 +35,16 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK tools
+      - name: Set up stable Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           accept-android-sdk-licenses: true
 
-      - name: Install Android 17 preview SDK
+      - name: Compile against installed stable SDK
         shell: bash
         run: |
-          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          "$sdkmanager" --channel=3 "platforms;android-37" "build-tools;37.0.0"
+          sed -i 's/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 37/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 36/' buildSrc/src/main/kotlin/ProjectConfig.kt
 
       - name: Run unit tests and assemble debug APK
         run: |
@@ -48,6 +54,7 @@ jobs:
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
         with:
-          name: advanced-player-controls-debug-apk
+          name: youtube-redesign-debug-apk
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+          retention-days: 14

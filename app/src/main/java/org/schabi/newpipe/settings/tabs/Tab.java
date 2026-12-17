@@ -11,11 +11,13 @@ import com.grack.nanojson.JsonObject;
 import com.grack.nanojson.JsonStringWriter;
 
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.download.DownloadsFragment;
 import org.schabi.newpipe.database.LocalItem.LocalItemType;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.ErrorUtil;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.NewPipe;
+import org.schabi.newpipe.extractor.ServiceList;
 import org.schabi.newpipe.extractor.StreamingService;
 import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BlankFragment;
@@ -23,6 +25,7 @@ import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
+import org.schabi.newpipe.fragments.list.search.SearchFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
 import org.schabi.newpipe.local.feed.FeedFragment;
 import org.schabi.newpipe.local.history.StatisticsPlaylistFragment;
@@ -89,6 +92,8 @@ public abstract class Tab {
             switch (type) {
                 case KIOSK:
                     return new KioskTab(jsonObject);
+                case HOME:
+                    return new HomeTab();
                 case CHANNEL:
                     return new ChannelTab(jsonObject);
                 case PLAYLIST:
@@ -165,7 +170,12 @@ public abstract class Tab {
         KIOSK(new KioskTab()),
         CHANNEL(new ChannelTab()),
         PLAYLIST(new PlaylistTab()),
-        FEEDGROUP(new FeedGroupTab());
+        FEEDGROUP(new FeedGroupTab()),
+        HOME(new HomeTab()),
+        MUSIC(new MusicTab()),
+        SEARCH(new SearchTab()),
+        LIBRARY(new LibraryTab()),
+        DOWNLOADS(new DownloadsTab());
 
         private final Tab tab;
 
@@ -179,6 +189,120 @@ public abstract class Tab {
 
         public Tab getTab() {
             return tab;
+        }
+    }
+
+    public static class MusicTab extends Tab {
+        public static final int ID = 11;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.music);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_music_note;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) throws ExtractionException {
+            return KioskFragment.getInstance(ServiceList.YouTube.getServiceId(), "trending_music");
+        }
+    }
+
+    public static class SearchTab extends Tab {
+        public static final int ID = 12;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.search);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_search;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return SearchFragment.getInstance(ServiceHelper.getSelectedServiceId(context), "");
+        }
+    }
+
+    public static class LibraryTab extends Tab {
+        public static final int ID = 13;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.library);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_bookmark;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new BookmarkFragment();
+        }
+    }
+
+    public static class DownloadsTab extends Tab {
+        public static final int ID = 14;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.downloads_title);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_file_download;
+        }
+
+        @Override
+        public Fragment getFragment(final Context context) {
+            return new DownloadsFragment();
+        }
+    }
+
+    public static class HomeTab extends DefaultKioskTab {
+        public static final int ID = 10;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.home);
         }
     }
 

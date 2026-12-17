@@ -3,7 +3,6 @@ package org.schabi.newpipe.player.ui;
 import android.content.Context;
 import android.graphics.Typeface;
 import android.text.Editable;
-import android.text.Html;
 import android.text.TextWatcher;
 import android.view.ViewGroup;
 import android.widget.EditText;
@@ -21,7 +20,6 @@ import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 
-import org.json.JSONObject;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.SubtitlesStream;
@@ -29,8 +27,6 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.util.TextTranslationService;
 
 import java.io.IOException;
-import java.net.URLEncoder;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
