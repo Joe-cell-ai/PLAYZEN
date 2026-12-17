@@ -105,7 +105,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     public static final int SEEK_OVERLAY_DURATION = 450; // 450 millis
 
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
-    private static final float[] PLAYBACK_SPEEDS = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f, 2.5f, 3.0f, 3.5f, 4.0f};
+    private static final float[] PLAYBACK_SPEEDS = {
+            0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
+            2.0f, 2.5f, 3.0f, 3.5f, 4.0f
+    };
 
     private enum PlayButtonAction {
         PLAY, PAUSE, REPLAY
@@ -142,6 +145,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private PopupMenu audioTrackPopupMenu;
     protected PopupMenu playbackSpeedPopupMenu;
     private PopupMenu captionPopupMenu;
+    @Nullable
+    private TranscriptPanelController transcriptPanelController;
 
 
     /*//////////////////////////////////////////////////////////////////////////
@@ -199,6 +204,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         audioTrackPopupMenu = new PopupMenu(themeWrapper, binding.audioTrackTextView);
         playbackSpeedPopupMenu = new PopupMenu(context, binding.playbackSpeed);
         captionPopupMenu = new PopupMenu(themeWrapper, binding.captionTextView);
+        transcriptPanelController = new TranscriptPanelController(context, player);
 
         binding.progressBarLoadingPanel.getIndeterminateDrawable()
                 .setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
@@ -434,6 +440,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.endScreen.setImageDrawable(null);
         deinitPlayerSeekOverlay();
         deinitListeners();
+        if (transcriptPanelController != null) {
+            transcriptPanelController.close();
+            transcriptPanelController = null;
+        }
     }
 
     protected void setupElementsVisibility() {
@@ -1278,6 +1288,20 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 return true;
             });
         }
+        captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION, 1001, Menu.NONE,
+                R.string.transcript_title).setOnMenuItemClickListener(item -> {
+                    if (transcriptPanelController != null) {
+                        transcriptPanelController.showTranscript();
+                    }
+                    return true;
+                });
+        captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION, 1002, Menu.NONE,
+                R.string.transcript_translate).setOnMenuItemClickListener(item -> {
+                    if (transcriptPanelController != null) {
+                        transcriptPanelController.translateTranscript();
+                    }
+                    return true;
+                });
         captionPopupMenu.setOnDismissListener(this);
 
         // apply caption language from previous user preference
@@ -1440,7 +1464,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 || currentTracks.isTypeSupported(C.TRACK_TYPE_TEXT, false);
         if (getPlayer().getTrackSelector().getCurrentMappedTrackInfo() == null
                 || !trackTypeTextSupported) {
-            binding.captionTextView.setVisibility(View.GONE);
+            if (hasExtractedSubtitleStreams()) {
+                buildCaptionMenu(Collections.emptyList());
+                binding.captionTextView.setText(R.string.caption_none);
+                binding.captionTextView.setVisibility(View.VISIBLE);
+            } else {
+                binding.captionTextView.setVisibility(View.GONE);
+            }
             return;
         }
 
@@ -1472,7 +1502,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             binding.captionTextView.setText(selectedTracks.get().language);
         }
         binding.captionTextView.setVisibility(
-                availableLanguages.isEmpty() ? View.GONE : View.VISIBLE);
+                availableLanguages.isEmpty() && !hasExtractedSubtitleStreams()
+                        ? View.GONE : View.VISIBLE);
+    }
+
+    private boolean hasExtractedSubtitleStreams() {
+        return player.getCurrentStreamInfo()
+                .map(info -> info.getSubtitles() != null && !info.getSubtitles().isEmpty())
+                .orElse(false);
     }
 
     @Override
