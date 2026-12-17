@@ -28,17 +28,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK tools
+      - name: Set up stable Android SDK
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools'
+          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
           accept-android-sdk-licenses: true
 
-      - name: Install Android 17 preview SDK
-        shell: bash
+      - name: Use API 36 for CI compile
         run: |
-          sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          "$sdkmanager" --channel=3 "platforms;android-37" "build-tools;37.0.0"
+          sed -i 's/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 37/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 36/' buildSrc/src/main/kotlin/ProjectConfig.kt
 
       - name: Run unit tests and assemble debug APK
         run: |
