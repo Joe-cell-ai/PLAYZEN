@@ -263,7 +263,7 @@ public class MainFragment extends BaseFragment implements TabLayout.OnTabSelecte
             tabLayout.setTabRippleColor(ColorStateList.valueOf(Color.GRAY).withAlpha(20));
         } else {
             @ColorInt final int iconColor = ThemeHelper.resolveColorFromAttr(
-                    requireContext(), R.attr.colorAccent);
+                    requireContext(), android.R.attr.colorAccent);
             tabLayout.setTabRippleColor(ColorStateList.valueOf(iconColor).withAlpha(32));
             tabLayout.setTabIconTint(ColorStateList.valueOf(iconColor));
             tabLayout.setTabTextColors(iconColor, iconColor);
