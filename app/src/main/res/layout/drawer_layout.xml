@@ -5,6 +5,8 @@
     android:layout_width="wrap_content"
     android:layout_height="match_parent"
     android:layout_gravity="start"
-    android:background="?android:attr/windowBackground"\n    app:itemIconTint="?attr/colorAccent"\n    app:itemTextColor="?android:attr/textColorPrimary"\n    app:itemShapeAppearanceOverlay="@style/ShapeAppearanceOverlay.Material3.Corner.Medium"
+    android:background="?android:attr/windowBackground"
+    app:itemIconTint="?attr/colorAccent"
+    app:itemTextColor="?android:attr/textColorPrimary"
     android:orientation="vertical"
     app:headerLayout="@layout/drawer_header" />
