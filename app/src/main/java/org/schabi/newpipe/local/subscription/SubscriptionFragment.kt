@@ -15,6 +15,7 @@ import android.webkit.MimeTypeMap
 import android.widget.Toast
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
+import androidx.appcompat.widget.SearchView
 import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.GridLayoutManager
 import com.evernote.android.state.State
@@ -66,6 +67,8 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
     private lateinit var feedGroupsCarousel: FeedGroupCarouselItem
     private lateinit var feedGroupsSortMenuItem: GroupsHeader
     private val subscriptionsSection = Section()
+    private var allSubscriptionItems: List<Group> = emptyList()
+    private var subscriptionQuery: String = ""
 
     @State
     @JvmField
@@ -120,6 +123,30 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         activity.supportActionBar?.setTitle(R.string.tab_subscriptions)
 
         buildImportExportMenu(menu)
+
+        val searchView = SearchView(requireContext()).apply {
+            queryHint = getString(R.string.search)
+            isSubmitButtonEnabled = false
+            setOnQueryTextListener(object : SearchView.OnQueryTextListener {
+                override fun onQueryTextSubmit(query: String): Boolean {
+                    filterSubscriptions(query)
+                    clearFocus()
+                    return true
+                }
+
+                override fun onQueryTextChange(newText: String): Boolean {
+                    filterSubscriptions(newText)
+                    return true
+                }
+            })
+            setQuery(subscriptionQuery, false)
+        }
+        menu.add(R.string.search).apply {
+            setShowAsAction(
+                MenuItem.SHOW_AS_ACTION_IF_ROOM or MenuItem.SHOW_AS_ACTION_COLLAPSE_ACTION_VIEW
+            )
+            actionView = searchView
+        }
     }
 
     private fun buildImportExportMenu(menu: Menu) {
@@ -274,6 +301,19 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
         )
     }
 
+    private fun filterSubscriptions(query: String) {
+        subscriptionQuery = query.trim()
+        val filteredItems = if (subscriptionQuery.isEmpty()) {
+            allSubscriptionItems
+        } else {
+            allSubscriptionItems.filter { group ->
+                group !is ChannelItem || group.matches(subscriptionQuery)
+            }
+        }
+        subscriptionsSection.update(filteredItems)
+        subscriptionsSection.setHideWhenEmpty(false)
+    }
+
     private fun toggleListViewMode() {
         viewModel.setListViewMode(!viewModel.getListViewMode())
     }
@@ -349,8 +389,8 @@ class SubscriptionFragment : BaseStateFragment<SubscriptionState>() {
                     }
                 }
 
-                subscriptionsSection.update(result.subscriptions)
-                subscriptionsSection.setHideWhenEmpty(false)
+                allSubscriptionItems = result.subscriptions
+                filterSubscriptions(subscriptionQuery)
 
                 if (itemsListState != null) {
                     binding.itemsList.layoutManager?.onRestoreInstanceState(itemsListState)

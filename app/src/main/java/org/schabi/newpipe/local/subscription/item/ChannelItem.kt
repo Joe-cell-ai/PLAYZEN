@@ -21,6 +21,12 @@ class ChannelItem(
 
     enum class ItemVersion { NORMAL, MINI, GRID }
 
+    fun matches(query: String): Boolean {
+        return infoItem.name.contains(query, ignoreCase = true)
+            || infoItem.url.contains(query, ignoreCase = true)
+            || infoItem.description.orEmpty().contains(query, ignoreCase = true)
+    }
+
     override fun getLayout(): Int = when (itemVersion) {
         ItemVersion.NORMAL -> R.layout.list_channel_item
         ItemVersion.MINI -> R.layout.list_channel_mini_item
