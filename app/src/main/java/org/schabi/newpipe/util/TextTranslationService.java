@@ -55,7 +55,8 @@ public final class TextTranslationService {
                 translated.append(translateChunk(chunk, sourceLanguage, targetLanguage));
             }
             offset = end;
-            while (offset < sourceText.length() && Character.isWhitespace(sourceText.charAt(offset))) {
+            while (offset < sourceText.length()
+                    && Character.isWhitespace(sourceText.charAt(offset))) {
                 offset++;
             }
         }

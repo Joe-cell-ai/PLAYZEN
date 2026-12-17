@@ -5,7 +5,6 @@ import android.graphics.Typeface;
 import android.text.Editable;
 import android.text.Html;
 import android.text.TextWatcher;
-import android.view.View;
 import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -120,7 +119,8 @@ final class TranscriptPanelController {
         Toast.makeText(context, R.string.transcript_loading, Toast.LENGTH_SHORT).show();
         executor.execute(() -> {
             try {
-                final String content = stream.isUrl() ? download(stream.getUrl()) : stream.getContent();
+                final String content = stream.isUrl()
+                        ? download(stream.getUrl()) : stream.getContent();
                 final List<TranscriptCue> cues = TranscriptParser.parse(content);
                 if (cues.isEmpty()) {
                     postError(R.string.transcript_parse_error);
@@ -238,11 +238,20 @@ final class TranscriptPanelController {
                         + " · " + count + "/" + cues.size());
             };
             search.addTextChangedListener(new TextWatcher() {
-                @Override public void beforeTextChanged(final CharSequence s, final int start,
-                                                        final int count, final int after) { }
-                @Override public void onTextChanged(final CharSequence s, final int start,
-                                                    final int before, final int count) { render.run(); }
-                @Override public void afterTextChanged(final Editable s) { }
+                @Override
+                public void beforeTextChanged(final CharSequence s, final int start,
+                                              final int count, final int after) {
+                }
+
+                @Override
+                public void onTextChanged(final CharSequence s, final int start,
+                                          final int before, final int count) {
+                    render.run();
+                }
+
+                @Override
+                public void afterTextChanged(final Editable s) {
+                }
             });
             render.run();
 
