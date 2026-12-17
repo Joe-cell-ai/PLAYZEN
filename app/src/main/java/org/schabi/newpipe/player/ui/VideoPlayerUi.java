@@ -1455,7 +1455,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 || currentTracks.isTypeSupported(C.TRACK_TYPE_TEXT, false);
         if (getPlayer().getTrackSelector().getCurrentMappedTrackInfo() == null
                 || !trackTypeTextSupported) {
-            binding.captionTextView.setVisibility(View.GONE);
+            if (hasExtractedSubtitleStreams()) {
+                buildCaptionMenu(Collections.emptyList());
+                binding.captionTextView.setText(R.string.caption_none);
+                binding.captionTextView.setVisibility(View.VISIBLE);
+            } else {
+                binding.captionTextView.setVisibility(View.GONE);
+            }
             return;
         }
 
@@ -1487,7 +1493,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             binding.captionTextView.setText(selectedTracks.get().language);
         }
         binding.captionTextView.setVisibility(
-                availableLanguages.isEmpty() ? View.GONE : View.VISIBLE);
+                availableLanguages.isEmpty() && !hasExtractedSubtitleStreams()
+                        ? View.GONE : View.VISIBLE);
+    }
+
+    private boolean hasExtractedSubtitleStreams() {
+        return player.getCurrentStreamInfo()
+                .map(info -> info.getSubtitles() != null && !info.getSubtitles().isEmpty())
+                .orElse(false);
     }
 
     @Override
