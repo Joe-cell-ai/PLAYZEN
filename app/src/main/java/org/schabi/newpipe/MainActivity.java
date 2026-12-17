@@ -253,6 +253,23 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
+        final Intent playPauseIntent = new Intent(NotificationConstants.ACTION_PLAY_PAUSE)
+                .setPackage(getPackageName());
+        final PendingIntent playPausePendingIntent = PendingIntent.getBroadcast(
+                this,
+                4102,
+                playPauseIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        final boolean isPlaying = playerHolder.isPlaying();
+        final RemoteAction playPauseAction = new RemoteAction(
+                Icon.createWithResource(this,
+                        isPlaying ? R.drawable.ic_pause : R.drawable.ic_play_arrow),
+                getString(isPlaying ? R.string.pause : R.string.play),
+                getString(isPlaying ? R.string.pause : R.string.play),
+                playPausePendingIntent
+        );
+
         final Intent closeIntent = new Intent(NotificationConstants.ACTION_CLOSE)
                 .setPackage(getPackageName());
         final PendingIntent closePendingIntent = PendingIntent.getBroadcast(
@@ -263,16 +280,17 @@ public class MainActivity extends AppCompatActivity {
         );
         final RemoteAction closeAction = new RemoteAction(
                 Icon.createWithResource(this, R.drawable.ic_close),
-                getString(R.string.app_name),
-                getString(R.string.app_name),
+                getString(R.string.close),
+                getString(R.string.close),
                 closePendingIntent
         );
 
         final PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
                 .setAspectRatio(new Rational(16, 9))
-                .setActions(java.util.Collections.singletonList(closeAction));
+                .setActions(java.util.Arrays.asList(playPauseAction, closeAction));
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             params.setAutoEnterEnabled(true);
+            params.setSeamlessResizeEnabled(true);
         }
         enterPictureInPictureMode(params.build());
     }
