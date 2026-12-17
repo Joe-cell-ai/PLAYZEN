@@ -105,6 +105,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
     private var onSettingsChangeListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
     private var updateListViewModeOnResume = false
     private var isRefreshing = false
+    private var showOnlyLiveStreams = false
 
     private var lastNewItemsCount = 0
 
@@ -226,10 +227,16 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         activity.supportActionBar?.subtitle = groupName
 
         inflater.inflate(R.menu.menu_feed_fragment, menu)
+        menu.findItem(R.id.menu_item_feed_filter_live)?.isChecked = showOnlyLiveStreams
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        if (item.itemId == R.id.menu_item_feed_help) {
+        if (item.itemId == R.id.menu_item_feed_filter_live) {
+            showOnlyLiveStreams = !showOnlyLiveStreams
+            item.isChecked = showOnlyLiveStreams
+            viewModel.stateLiveData.value?.let(::handleResult)
+            return true
+        } else if (item.itemId == R.id.menu_item_feed_help) {
             val sharedPreferences = PreferenceManager.getDefaultSharedPreferences(requireContext())
 
             val usingDedicatedMethod = sharedPreferences
@@ -423,12 +430,16 @@ class FeedFragment : BaseStateFragment<FeedState>() {
             ItemViewMode.CARD -> StreamItem.ItemVersion.CARD
             else -> StreamItem.ItemVersion.NORMAL
         }
-        loadedState.items.forEach { it.itemVersion = itemVersion }
+        val visibleItems = loadedState.items.filter { item ->
+            !showOnlyLiveStreams || item !is StreamItem ||
+                StreamTypeUtil.isLiveStream(item.streamWithState.stream.streamType)
+        }
+        visibleItems.forEach { it.itemVersion = itemVersion }
 
         // This need to be saved in a variable as the update occurs async
         val oldOldestSubscriptionUpdate = oldestSubscriptionUpdate
 
-        groupAdapter.updateAsync(loadedState.items, false) {
+        groupAdapter.updateAsync(visibleItems, false) {
             oldOldestSubscriptionUpdate?.run {
                 highlightNewItemsAfter(oldOldestSubscriptionUpdate)
             }
@@ -456,7 +467,7 @@ class FeedFragment : BaseStateFragment<FeedState>() {
         }
         oldestSubscriptionUpdate = loadedState.oldestUpdate
 
-        if (loadedState.items.isEmpty()) {
+        if (visibleItems.none { it is StreamItem }) {
             showEmptyState()
         } else {
             hideLoading()
