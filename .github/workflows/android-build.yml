@@ -38,7 +38,6 @@ jobs:
         shell: bash
         run: |
           sdkmanager="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
-          yes | "$sdkmanager" --licenses
           "$sdkmanager" --channel=3 "platforms;android-37" "build-tools;37.0.0"
 
       - name: Run unit tests and assemble debug APK
