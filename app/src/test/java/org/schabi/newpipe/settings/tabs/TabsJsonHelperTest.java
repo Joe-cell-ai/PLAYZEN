@@ -47,9 +47,9 @@ public class TabsJsonHelperTest {
     @Test
     public void testLegacyFiveDestinationNavigationMigratesToNativeTabs()
             throws TabsJsonHelper.InvalidJsonException {
-        final String legacyTabsJson = "{\\"tabs\\":["
-                + "{\\"tab_id\\":10},{\\"tab_id\\":11},{\\"tab_id\\":12},"
-                + "{\\"tab_id\\":13},{\\"tab_id\\":14}]}";
+        final String legacyTabsJson = "{\"tabs\":["
+                + "{\"tab_id\":10},{\"tab_id\":11},{\"tab_id\":12},"
+                + "{\"tab_id\":13},{\"tab_id\":14}]}";
 
         final List<Tab> tabs = TabsJsonHelper.getTabsFromJson(legacyTabsJson);
         assertEquals(TabsJsonHelper.getDefaultTabs(), tabs);
