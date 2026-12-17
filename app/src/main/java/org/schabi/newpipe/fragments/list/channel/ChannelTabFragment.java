@@ -15,6 +15,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlaylistControlBinding;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
+import org.schabi.newpipe.extractor.NewPipe;
 import org.schabi.newpipe.extractor.ListExtractor;
 import org.schabi.newpipe.extractor.channel.tabs.ChannelTabInfo;
 import org.schabi.newpipe.extractor.exceptions.ParsingException;
@@ -30,6 +31,7 @@ import org.schabi.newpipe.util.ChannelTabHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
 import org.schabi.newpipe.util.PlayButtonHelper;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -40,8 +42,15 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
         implements PlaylistControlViewHolder {
 
     // states must be protected and not private for State being able to access them
+    // Avoid saving raw extractor JSON in Activity Bundles; persist only compact tab query fields.
     @State
     protected ListLinkHandler tabHandler;
+    @State
+    protected String tabId;
+    @State
+    protected ArrayList<String> tabContentFilters;
+    @State
+    protected String tabSortFilter;
     @State
     protected String channelName;
 
@@ -62,6 +71,9 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
         final ChannelTabFragment instance = new ChannelTabFragment();
         instance.serviceId = serviceId;
         instance.tabHandler = tabHandler;
+        instance.tabId = tabHandler.getId();
+        instance.tabContentFilters = new ArrayList<>(tabHandler.getContentFilters());
+        instance.tabSortFilter = tabHandler.getSortFilter();
         instance.channelName = channelName;
         return instance;
     }
@@ -81,6 +93,17 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
     }
 
     @Override
+    public void onSaveInstanceState(@NonNull final Bundle outState) {
+        final ListLinkHandler handler = tabHandler;
+        tabHandler = null;
+        try {
+            super.onSaveInstanceState(outState);
+        } finally {
+            tabHandler = handler;
+        }
+    }
+
+    @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
                              @Nullable final ViewGroup container,
                              @Nullable final Bundle savedInstanceState) {
@@ -95,7 +118,8 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
 
     @Override
     protected Supplier<View> getListHeaderSupplier() {
-        if (ChannelTabHelper.isStreamsTab(tabHandler)) {
+        if (tabContentFilters != null && !tabContentFilters.isEmpty()
+                && ChannelTabHelper.isStreamsTab(tabContentFilters.get(0))) {
             playlistControlBinding = PlaylistControlBinding
                     .inflate(activity.getLayoutInflater(), itemsList, false);
             return playlistControlBinding::getRoot;
@@ -105,11 +129,28 @@ public class ChannelTabFragment extends BaseListInfoFragment<InfoItem, ChannelTa
 
     @Override
     protected Single<ChannelTabInfo> loadResult(final boolean forceLoad) {
-        return ExtractorHelper.getChannelTab(serviceId, tabHandler, forceLoad)
-                // Creating the lightweight handler may perform network requests, so it must not
-                // happen on the main thread.
-                .doOnSuccess(result ->
-                        lightweightTabHandler = createLightweightTabHandler(result, tabHandler));
+        try {
+            if (tabHandler == null) {
+                if (tabId == null || tabContentFilters == null) {
+                    return Single.error(new ParsingException(
+                            "Cannot restore channel tab: compact tab state is missing"));
+                }
+                final ListLinkHandlerFactory factory =
+                        NewPipe.getService(serviceId).getChannelTabLHFactory();
+                if (factory == null) {
+                    return Single.error(new ParsingException(
+                            "This service does not support restoring channel tabs"));
+                }
+                tabHandler = factory.fromQuery(tabId, tabContentFilters, tabSortFilter);
+            }
+            final ListLinkHandler handlerForLoad = tabHandler;
+            return ExtractorHelper.getChannelTab(serviceId, handlerForLoad, forceLoad)
+                    .doOnSuccess(result ->
+                            lightweightTabHandler =
+                                    createLightweightTabHandler(result, handlerForLoad));
+        } catch (final Exception error) {
+            return Single.error(error);
+        }
     }
 
     @Override
