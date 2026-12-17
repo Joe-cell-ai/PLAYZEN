@@ -125,6 +125,7 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
             if (descriptionTranslated) {
                 descriptionTranslated = false;
                 disableDescriptionSelection();
+                binding.detailSelectDescriptionButton.setVisibility(View.VISIBLE);
                 binding.detailTranslateButton.setText(R.string.translate_description);
             } else {
                 showDescriptionTranslationLanguages();
