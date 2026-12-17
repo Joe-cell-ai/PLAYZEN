@@ -111,4 +111,10 @@
         <item name="android:textSize">10sp</item>
         <item name="textAllCaps">false</item>
     </style>
+    <style name="PlayerControlsTheme" parent="ThemeOverlay.AppCompat.Dark">
+        <item name="colorAccent">@color/dark_settings_accent_color</item>
+        <item name="android:textColorPrimary">@color/white</item>
+        <item name="android:textColorSecondary">@color/white_secondary</item>
+    </style>
+
 </resources>
