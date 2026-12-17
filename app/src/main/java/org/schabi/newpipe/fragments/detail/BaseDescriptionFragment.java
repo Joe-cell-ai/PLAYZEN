@@ -116,6 +116,7 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
         if (Description.EMPTY_DESCRIPTION.equals(description)) {
             binding.detailDescriptionView.setVisibility(View.GONE);
             binding.detailSelectDescriptionButton.setVisibility(View.GONE);
+            binding.detailTranslateButton.setVisibility(View.GONE);
             return;
         }
 
