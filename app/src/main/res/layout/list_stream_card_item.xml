@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.andrdoid.com/apk/res/android"
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
-    android:id="@kid/itemRoot"
+    android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:paddingTop="4dp"
@@ -12,7 +12,7 @@
     android:focusable="true">
 
     <ImageView
-        android:id="@kid/itemThumbnailView"
+        android:id="@+id/itemThumbnailView"
         android:layout_width="0dp"
         android:layout_height="0dp"
         android:layout_marginStart="0dp"
@@ -21,14 +21,14 @@
         android:clipToOutline="true"
         android:scaleType="centerCrop"
         android:src="@drawable/placeholder_thumbnail_video"
-        app:layout_constraintBottom_toTopOf="@id/itemProgressView"
+        app:layout_constraintBottom_toTopOf="@+id/itemProgressView"
         app:layout_constraintDimensionRatio="16:9"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
     <org.schabi.newpipe.views.NewPipeTextView
-        android:id="@kid/itemDurationView"
+        android:id="@+id/itemDurationView"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginEnd="@dimen/video_item_search_duration_margin"
@@ -45,27 +45,27 @@
         tools:text="1:09:10" />
 
     <org.schabi.newpipe.views.NewPipeTextView
-        android:id="@kid/itemVideoTitleView"
+        android:id="@+id/itemVideoTitleView"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="14dp"
         android:layout_marginEnd="14dp"
         android:ellipsize="end"
         android:maxLines="2"
-        android:marginTop="12dp"
+        android:layout_marginTop="12dp"
         android:textStyle="bold"
         android:textSize="16sp"
         android:textAppearance="?textAppearanceListItem"
         app:layout_constraintEnd_toEndOf="@id/itemThumbnailView"
         app:layout_constraintStart_toStartOf="@id/itemThumbnailView"
         app:layout_constraintTop_toBottomOf="@id/itemThumbnailView"
-        tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit. Nunc tristique vitae sem vitae blanditLorem ipsumLorem ipsumLorem ipsumLorem ipsumLorem ipsumLorem ipsumLorem ipsumLorem ipsum" />
+        tools:text="Video title" />
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/itemUploaderView"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:marginTop="@dimen/spacing_micro"
+        android:layout_marginTop="@dimen/spacing_micro"
         android:layout_marginEnd="14dp"
         android:ellipsize="end"
         android:lines="1"
@@ -73,11 +73,11 @@
         android:textAppearance="?android:textAppearanceSmall"
         app:layout_constraintEnd_toEndOf="@id/itemVideoTitleView"
         app:layout_constraintStart_toStartOf="@id/itemVideoTitleView"
-        app:layout_constraintTop_toBottomOf="@kid/itemVideoTitleView"
+        app:layout_constraintTop_toBottomOf="@+id/itemVideoTitleView"
         tools:text="Uploader" />
 
     <org.schabi.newpipe.views.NewPipeTextView
-        android:id="@kid/itemAdditionalDetails"
+        android:id="@+id/itemAdditionalDetails"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="end"
@@ -96,6 +96,7 @@
         android:layout_height="4dp"
         android:progressDrawable="?progress_horizontal_drawable"
         app:layout_constraintBottom_toBottomOf="@id/itemThumbnailView"
-        app:layout_constraintEnd_toEndOf="@id/itemThumbnailView"
-        app:layout_constraintStart_toStartOf="@id/itemThumbnailView" />
+        app:layout_constraintEnd_toEndOf="@+id/itemThumbnailView"
+        app:layout_constraintStart_toStartOf="@+id/itemThumbnailView" />
+
 </androidx.constraintlayout.widget.ConstraintLayout>
