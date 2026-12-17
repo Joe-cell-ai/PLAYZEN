@@ -70,7 +70,8 @@ public final class HomeFragment extends KioskFragment {
                 selectedKiosk = kioskList.getDefaultKioskId();
             }
             if (selectedKiosk == null || selectedKiosk.isEmpty()) {
-                throw new IllegalStateException("The selected service does not expose a Home kiosk");
+                throw new IllegalStateException(
+                        "The selected service does not expose a Home kiosk");
             }
 
             final String selectedUrl = kioskList.getListLinkHandlerFactoryByType(selectedKiosk)
