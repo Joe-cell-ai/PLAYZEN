@@ -3,7 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="match_parent">
+    android:layout_height="match_parent"
+    android:background="?android:attr/windowBackground">
 
     <!-- since ToolbarTheme sets the tint to icons, it would make images all white,
     therefore app:tint="@null" is used to undo that setting -->
@@ -146,12 +147,12 @@
             android:id="@+id/tab_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="?attr/colorPrimary"
+            android:background="?android:attr/windowBackground"
             app:tabGravity="fill"
-            app:tabIndicatorColor="@color/white"
+            app:tabIndicatorColor="?attr/colorAccent"
             app:tabMode="scrollable"
-            app:tabRippleColor="@color/white"
-            app:tabTextColor="@color/white" />
+            app:tabRippleColor="?attr/colorControlHighlight"
+            app:tabTextColor="?android:attr/textColorPrimary" />
 
         <androidx.viewpager.widget.ViewPager
             android:id="@+id/view_pager"
