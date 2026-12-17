@@ -21,6 +21,7 @@ import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.fragments.BlankFragment;
 import org.schabi.newpipe.fragments.list.channel.ChannelFragment;
 import org.schabi.newpipe.fragments.list.kiosk.DefaultKioskFragment;
+import org.schabi.newpipe.fragments.list.kiosk.HomeFragment;
 import org.schabi.newpipe.fragments.list.kiosk.KioskFragment;
 import org.schabi.newpipe.fragments.list.playlist.PlaylistFragment;
 import org.schabi.newpipe.local.bookmark.BookmarkFragment;
@@ -185,7 +186,7 @@ public abstract class Tab {
         }
     }
 
-    public static class HomeTab extends DefaultKioskTab {
+    public static class HomeTab extends Tab {
         public static final int ID = 10;
 
         @Override
@@ -196,6 +197,17 @@ public abstract class Tab {
         @Override
         public String getTabName(final Context context) {
             return context.getString(R.string.home);
+        }
+
+        @DrawableRes
+        @Override
+        public int getTabIconRes(final Context context) {
+            return R.drawable.ic_home;
+        }
+
+        @Override
+        public HomeFragment getFragment(final Context context) {
+            return new HomeFragment();
         }
     }
 
