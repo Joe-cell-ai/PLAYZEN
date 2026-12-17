@@ -4,6 +4,7 @@
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="?android:attr/windowBackground"
     android:clickable="false"
     android:paddingLeft="@dimen/video_item_search_padding"
     android:paddingTop="@dimen/video_item_search_padding"
