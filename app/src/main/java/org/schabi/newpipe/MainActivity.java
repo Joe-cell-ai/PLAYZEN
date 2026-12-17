@@ -21,6 +21,10 @@
 package org.schabi.newpipe;
 
 import android.app.AlertDialog;
+import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.graphics.drawable.Icon;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -29,9 +33,11 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -81,6 +87,7 @@ import org.schabi.newpipe.local.subscription.SubscriptionFragment;
 import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.event.OnKeyDownListener;
 import org.schabi.newpipe.player.helper.PlayerHolder;
+import org.schabi.newpipe.player.notification.NotificationConstants;
 import org.schabi.newpipe.player.playqueue.PlayQueue;
 import org.schabi.newpipe.settings.UpdateSettingsFragment;
 import org.schabi.newpipe.settings.migration.MigrationManager;
@@ -231,6 +238,64 @@ public class MainActivity extends AppCompatActivity {
         super.onStart();
         sharedPrefEditor.putBoolean(KEY_IS_IN_BACKGROUND, false).apply();
         Log.d(TAG, "App moved to foreground");
+    }
+
+    @Override
+    public void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+            return;
+        }
+
+        final PlayerHolder playerHolder = PlayerHolder.getInstance();
+        if (!playerHolder.isPlayerOpen()
+                || playerHolder.getType() != org.schabi.newpipe.player.PlayerType.MAIN
+                || !playerHolder.isPlaying()) {
+            return;
+        }
+
+        final Intent closeIntent = new Intent(NotificationConstants.ACTION_CLOSE)
+                .setPackage(getPackageName());
+        final PendingIntent closePendingIntent = PendingIntent.getBroadcast(
+                this,
+                4101,
+                closeIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+        final RemoteAction closeAction = new RemoteAction(
+                Icon.createWithResource(this, R.drawable.ic_close),
+                getString(R.string.app_name),
+                getString(R.string.app_name),
+                closePendingIntent
+        );
+
+        final PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
+                .setAspectRatio(new Rational(16, 9))
+                .setActions(java.util.Collections.singletonList(closeAction));
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            params.setAutoEnterEnabled(true);
+        }
+        enterPictureInPictureMode(params.build());
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(
+            final boolean isInPictureInPictureMode,
+            @NonNull final android.content.res.Configuration newConfig
+    ) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
+        if (mainBinding == null) {
+            return;
+        }
+
+        if (isInPictureInPictureMode) {
+            toolbarLayoutBinding.toolbar.setVisibility(View.GONE);
+            mainBinding.fragmentHolder.setVisibility(View.GONE);
+            mainBinding.getRoot().closeDrawers();
+        } else {
+            toolbarLayoutBinding.toolbar.setVisibility(View.VISIBLE);
+            mainBinding.fragmentHolder.setVisibility(View.VISIBLE);
+        }
     }
 
     @Override
