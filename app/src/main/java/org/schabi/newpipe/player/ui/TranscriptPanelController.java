@@ -27,6 +27,7 @@ import org.schabi.newpipe.R;
 import org.schabi.newpipe.extractor.stream.StreamInfo;
 import org.schabi.newpipe.extractor.stream.SubtitlesStream;
 import org.schabi.newpipe.player.Player;
+import org.schabi.newpipe.util.TextTranslationService;
 
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -40,16 +41,8 @@ import java.util.concurrent.TimeUnit;
 
 final class TranscriptPanelController {
     private static final int MAX_TRANSLATABLE_CUES = 150;
-    private static final String[] TARGET_LABELS = {
-            "English", "Hindi", "Chinese (Simplified)", "Chinese (Traditional)",
-            "Japanese", "Korean", "Spanish", "French", "German", "Portuguese",
-            "Russian", "Arabic", "Bengali", "Tamil", "Telugu", "Marathi",
-            "Indonesian", "Thai", "Vietnamese", "Turkish", "Italian", "Dutch"
-    };
-    private static final String[] TARGET_CODES = {
-            "en", "hi", "zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de", "pt",
-            "ru", "ar", "bn", "ta", "te", "mr", "id", "th", "vi", "tr", "it", "nl"
-    };
+    private static final String[] TARGET_LABELS = TextTranslationService.LANGUAGE_NAMES;
+    private static final String[] TARGET_CODES = TextTranslationService.LANGUAGE_CODES;
 
     private final Context context;
     private final Player player;
@@ -179,23 +172,7 @@ final class TranscriptPanelController {
 
     private String translateText(final String text, final String from,
                                  final String target) throws Exception {
-        final String query = URLEncoder.encode(text, StandardCharsets.UTF_8.name());
-        final String languagePair = URLEncoder.encode(from + "|" + target,
-                StandardCharsets.UTF_8.name());
-        final Request request = new Request.Builder()
-                .url("https://api.mymemory.translated.net/get?q=" + query
-                        + "&langpair=" + languagePair)
-                .header("User-Agent", "NewPipe transcript translation")
-                .build();
-        try (Response response = http.newCall(request).execute()) {
-            if (!response.isSuccessful() || response.body() == null) {
-                throw new IOException("Translation request failed: " + response.code());
-            }
-            final JSONObject json = new JSONObject(response.body().string());
-            final String translated = json.getJSONObject("responseData")
-                    .getString("translatedText");
-            return Html.fromHtml(translated).toString();
-        }
+        return TextTranslationService.translate(text, from, target);
     }
 
     private void showCues(final List<TranscriptCue> cues, final String language,

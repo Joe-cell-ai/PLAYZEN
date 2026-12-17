@@ -1,0 +1,83 @@
+package org.schabi.newpipe.util;
+
+import android.text.Html;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+
+import org.json.JSONObject;
+
+import java.io.IOException;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.TimeUnit;
+
+public final class TextTranslationService {
+    public static final String[] LANGUAGE_NAMES = {
+            "English", "Hindi", "Chinese (Simplified)", "Chinese (Traditional)",
+            "Japanese", "Korean", "Spanish", "French", "German", "Portuguese",
+            "Russian", "Arabic", "Bengali", "Tamil", "Telugu", "Marathi",
+            "Indonesian", "Thai", "Vietnamese", "Turkish", "Italian", "Dutch"
+    };
+    public static final String[] LANGUAGE_CODES = {
+            "en", "hi", "zh-CN", "zh-TW", "ja", "ko", "es", "fr", "de", "pt",
+            "ru", "ar", "bn", "ta", "te", "mr", "id", "th", "vi", "tr", "it", "nl"
+    };
+
+    private static final int MAX_QUERY_LENGTH = 450;
+    private static final OkHttpClient CLIENT = new OkHttpClient.Builder()
+            .callTimeout(45, TimeUnit.SECONDS)
+            .build();
+
+    private TextTranslationService() { }
+
+    public static String translate(final String sourceText, final String sourceLanguage,
+                                   final String targetLanguage) throws Exception {
+        if (sourceText == null || sourceText.trim().isEmpty()) {
+            return sourceText == null ? "" : sourceText;
+        }
+        final StringBuilder translated = new StringBuilder();
+        int offset = 0;
+        while (offset < sourceText.length()) {
+            int end = Math.min(offset + MAX_QUERY_LENGTH, sourceText.length());
+            if (end < sourceText.length()) {
+                final int boundary = sourceText.lastIndexOf(' ', end);
+                if (boundary > offset + 100) {
+                    end = boundary;
+                }
+            }
+            final String chunk = sourceText.substring(offset, end).trim();
+            if (!chunk.isEmpty()) {
+                if (translated.length() > 0) {
+                    translated.append(' ');
+                }
+                translated.append(translateChunk(chunk, sourceLanguage, targetLanguage));
+            }
+            offset = end;
+            while (offset < sourceText.length() && Character.isWhitespace(sourceText.charAt(offset))) {
+                offset++;
+            }
+        }
+        return translated.toString();
+    }
+
+    private static String translateChunk(final String text, final String sourceLanguage,
+                                          final String targetLanguage) throws Exception {
+        final String query = URLEncoder.encode(text, StandardCharsets.UTF_8.name());
+        final String pair = URLEncoder.encode(sourceLanguage + "|" + targetLanguage,
+                StandardCharsets.UTF_8.name());
+        final Request request = new Request.Builder()
+                .url("https://api.mymemory.translated.net/get?q=" + query + "&langpair=" + pair)
+                .header("User-Agent", "NewPipe translation")
+                .build();
+        try (Response response = CLIENT.newCall(request).execute()) {
+            if (!response.isSuccessful() || response.body() == null) {
+                throw new IOException("Translation HTTP " + response.code());
+            }
+            final JSONObject json = new JSONObject(response.body().string());
+            final String result = json.getJSONObject("responseData").getString("translatedText");
+            return Html.fromHtml(result).toString();
+        }
+    }
+}

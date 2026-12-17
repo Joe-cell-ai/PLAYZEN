@@ -14,10 +14,14 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
+import android.widget.Toast;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.StringRes;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.text.HtmlCompat;
 
@@ -37,12 +41,16 @@ import org.schabi.newpipe.util.image.ImageStrategy;
 import org.schabi.newpipe.util.text.TextLinkifier;
 
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 
 public abstract class BaseDescriptionFragment extends BaseFragment {
     private final CompositeDisposable descriptionDisposables = new CompositeDisposable();
     protected FragmentDescriptionBinding binding;
+    private final ExecutorService translationExecutor = Executors.newSingleThreadExecutor();
+    private boolean descriptionTranslated = false;
 
     @Override
     public View onCreateView(@NonNull final LayoutInflater inflater,
@@ -58,6 +66,7 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
     @Override
     public void onDestroy() {
         descriptionDisposables.clear();
+        translationExecutor.shutdownNow();
         super.onDestroy();
     }
 
@@ -112,6 +121,15 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
 
         // start with disabled state. This also loads description content (!)
         disableDescriptionSelection();
+        binding.detailTranslateButton.setOnClickListener(v -> {
+            if (descriptionTranslated) {
+                descriptionTranslated = false;
+                disableDescriptionSelection();
+                binding.detailTranslateButton.setText(R.string.translate_description);
+            } else {
+                showDescriptionTranslationLanguages();
+            }
+        });
 
         binding.detailSelectDescriptionButton.setOnClickListener(v -> {
             if (binding.detailDescriptionNoteView.getVisibility() == View.VISIBLE) {
@@ -121,6 +139,47 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
                 enableDescriptionSelection();
             }
         });
+    }
+
+    private void showDescriptionTranslationLanguages() {
+        new AlertDialog.Builder(requireContext())
+                .setTitle(R.string.translate_description_to)
+                .setItems(TextTranslationService.LANGUAGE_NAMES, (dialog, which) -> {
+                    final String target = TextTranslationService.LANGUAGE_CODES[which];
+                    binding.detailTranslateButton.setEnabled(false);
+                    binding.detailTranslateButton.setText(R.string.translating_description);
+                    final String source = binding.detailDescriptionView.getText().toString();
+                    translationExecutor.execute(() -> {
+                        try {
+                            final String translated = TextTranslationService.translate(
+                                    source, "auto", target);
+                            new Handler(Looper.getMainLooper()).post(() -> {
+                                if (binding == null) {
+                                    return;
+                                }
+                                binding.detailDescriptionView.setText(translated);
+                                descriptionTranslated = true;
+                                binding.detailTranslateButton.setEnabled(true);
+                                binding.detailTranslateButton.setText(
+                                        R.string.show_original_description);
+                                binding.detailSelectDescriptionButton.setVisibility(View.GONE);
+                            });
+                        } catch (final Exception e) {
+                            new Handler(Looper.getMainLooper()).post(() -> {
+                                if (binding != null) {
+                                    binding.detailTranslateButton.setEnabled(true);
+                                    binding.detailTranslateButton.setText(
+                                            R.string.translate_description);
+                                    Toast.makeText(requireContext(),
+                                            R.string.description_translation_failed,
+                                            Toast.LENGTH_LONG).show();
+                                }
+                            });
+                        }
+                    });
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
     private void enableDescriptionSelection() {
