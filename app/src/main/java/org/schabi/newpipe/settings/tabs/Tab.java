@@ -89,6 +89,8 @@ public abstract class Tab {
             switch (type) {
                 case KIOSK:
                     return new KioskTab(jsonObject);
+                case HOME:
+                    return new HomeTab();
                 case CHANNEL:
                     return new ChannelTab(jsonObject);
                 case PLAYLIST:
@@ -165,7 +167,8 @@ public abstract class Tab {
         KIOSK(new KioskTab()),
         CHANNEL(new ChannelTab()),
         PLAYLIST(new PlaylistTab()),
-        FEEDGROUP(new FeedGroupTab());
+        FEEDGROUP(new FeedGroupTab()),
+        HOME(new HomeTab());
 
         private final Tab tab;
 
@@ -179,6 +182,20 @@ public abstract class Tab {
 
         public Tab getTab() {
             return tab;
+        }
+    }
+
+    public static class HomeTab extends DefaultKioskTab {
+        public static final int ID = 10;
+
+        @Override
+        public int getTabId() {
+            return ID;
+        }
+
+        @Override
+        public String getTabName(final Context context) {
+            return context.getString(R.string.home);
         }
     }
 
