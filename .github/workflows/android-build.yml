@@ -35,18 +35,20 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up stable Android SDK
+      - name: Set up Android SDK tools and build tools
         uses: android-actions/setup-android@v3
         with:
-          packages: 'platform-tools platforms;android-36 build-tools;36.0.0'
+          packages: 'platform-tools build-tools;36.0.0'
           accept-android-sdk-licenses: true
 
-      - name: Compile against installed stable SDK
+      - name: Install Android API 37 preview platform
         shell: bash
         run: |
-          sed -i 's/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 37/NEWPIPE_VERSION_SDK_COMPILE_MAJOR = 36/' buildSrc/src/main/kotlin/ProjectConfig.kt
+          sdkmanager --install --channel=3 "platforms;android-37"
+          test -d "$ANDROID_HOME/platforms/android-37"
 
       - name: Run unit tests and assemble debug APK
+        shell: bash
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon testDebugUnitTest assembleDebug
