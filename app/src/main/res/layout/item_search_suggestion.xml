@@ -4,7 +4,8 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="horizontal"
-    android:theme="@style/ContrastTintTheme">
+    android:theme="@style/ContrastTintTheme"
+    android:background="?android:attr/windowBackground">
 
     <LinearLayout
         android:id="@+id/suggestion_search"
@@ -15,7 +16,7 @@
         android:layout_centerVertical="true"
         android:layout_toStartOf="@id/suggestion_insert"
         android:layout_toLeftOf="@id/suggestion_insert"
-        android:background="?attr/selectableItemBackground"
+        android:background="@drawable/ui_surface_ripple"
         android:clickable="true"
         android:focusable="true"
         android:paddingTop="8dp"

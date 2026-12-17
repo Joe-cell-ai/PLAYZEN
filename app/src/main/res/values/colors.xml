@@ -1,87 +1,72 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-
     <color name="contrastColor">@color/black</color>
     <color name="defaultIconTint">@color/black</color>
+    <color name="ic_launcher_background">#E50914</color>
+    <color name="placeholder_background">#29292E</color>
+    <color name="placeholder_foreground">#55555D</color>
 
-    <color name="ic_launcher_background">#CD201F</color>
+    <!-- Premium light surface palette -->
+    <color name="light_background_color">#F5F5F7</color>
+    <color name="light_dialog_background_color">#FFFFFF</color>
+    <color name="light_settings_accent_color">#E50914</color>
+    <color name="light_separator_color">#16000000</color>
+    <color name="light_ripple_color">#26000000</color>
+    <color name="light_selected_color">#16E50914</color>
+    <color name="light_contrast_background_color">#0D000000</color>
+    <color name="light_shadow_start_color">#24000000</color>
+    <color name="light_license_background_color">#FFFFFF</color>
+    <color name="light_license_text_color">#202024</color>
+    <color name="light_card_item_background_color">#FFFFFF</color>
+    <color name="light_card_item_contrast_color">#F0F0F3</color>
+    <color name="light_border_color">#16000000</color>
 
-    <color name="placeholder_background">#999999</color>
-    <color name="placeholder_foreground">#6C6C6C</color>
+    <!-- Premium charcoal dark palette -->
+    <color name="dark_background_color">#0B0B0D</color>
+    <color name="dark_dialog_background_color">#202024</color>
+    <color name="dark_settings_accent_color">#FF3344</color>
+    <color name="dark_separator_color">#20FFFFFF</color>
+    <color name="dark_ripple_color">#24FFFFFF</color>
+    <color name="dark_selected_color">#28E50914</color>
+    <color name="dark_contrast_background_color">#17171B</color>
+    <color name="dark_shadow_start_color">#99000000</color>
+    <color name="dark_license_background_color">#202024</color>
+    <color name="dark_license_text_color">#F5F5F7</color>
+    <color name="dark_queue_background_color">#E6101012</color>
+    <color name="dark_card_item_background_color">#17171B</color>
+    <color name="dark_card_item_contrast_color">#222227</color>
+    <color name="dark_border_color">#24FFFFFF</color>
 
-    <!-- Light Theme -->
-    <color name="light_background_color">#EEEEEE</color>
-    <color name="light_dialog_background_color">#EEEEEE</color>
-    <color name="light_settings_accent_color">#e53935</color>
-    <color name="light_separator_color">#32000000</color>
-    <color name="light_ripple_color">#48868686</color>
-    <color name="light_selected_color">#2a868686</color>
-    <color name="light_contrast_background_color">#1fa6a6a6</color>
-    <color name="light_shadow_start_color">#5a000000</color>
-    <color name="light_license_background_color">#ffffff</color>
-    <color name="light_license_text_color">#212121</color>
-    <color name="light_card_item_background_color">#F8F8F8</color>
-    <color name="light_card_item_contrast_color">#E9E9E9</color>
-    <color name="light_border_color">#33000000</color>
-
-    <!-- Dark Theme -->
-    <color name="dark_background_color">#222222</color>
-    <color name="dark_dialog_background_color">#424242</color>
-    <color name="dark_settings_accent_color">#ff5252</color>
-    <color name="dark_separator_color">#0affffff</color>
-    <color name="dark_ripple_color">#48ffffff</color>
-    <color name="dark_selected_color">#2affffff</color>
-    <color name="dark_contrast_background_color">#1f717171</color>
-    <color name="dark_shadow_start_color">#82000000</color>
-    <color name="dark_license_background_color">#424242</color>
-    <color name="dark_license_text_color">#ffffff</color>
-    <color name="dark_queue_background_color">#af000000</color>
-    <color name="dark_card_item_background_color">#313131</color>
-    <color name="dark_card_item_contrast_color">#474747</color>
-    <color name="dark_border_color">#33FFFFFF</color>
-
-    <!-- Black Theme -->
+    <!-- True black AMOLED palette -->
     <color name="black_background_color">#000000</color>
-    <color name="black_settings_accent_color">@color/dark_settings_accent_color</color>
-    <color name="black_separator_color">#1effffff</color>
-    <color name="black_contrast_background_color">#23454545</color>
-    <color name="black_card_item_background_color">#0F0F0F</color>
-    <color name="black_card_item_contrast_color">#202020</color>
-    <color name="black_border_color">#25FFFFFF</color>
+    <color name="black_settings_accent_color">#FF3344</color>
+    <color name="black_separator_color">#1EFFFFFF</color>
+    <color name="black_contrast_background_color">#121216</color>
+    <color name="black_card_item_background_color">#0D0D10</color>
+    <color name="black_card_item_contrast_color">#19191E</color>
+    <color name="black_border_color">#20FFFFFF</color>
 
-    <!-- Miscellaneous -->
     <color name="queue_background_color">@color/dark_queue_background_color</color>
     <color name="drawer_header_font_color">#F2FFFFFF</color>
-    <color name="duration_background_color">#aa000000</color>
-    <color name="live_duration_background_color">#c8E53935</color>
-    <color name="playlist_stream_count_background_color">#e6000000</color>
+    <color name="duration_background_color">#D9000000</color>
+    <color name="live_duration_background_color">#E5E50914</color>
+    <color name="playlist_stream_count_background_color">#E6000000</color>
     <color name="duration_text_color">#EEFFFFFF</color>
-    <color name="video_overlay_color">#64000000</color>
-
-    <color name="subscribe_text_color">#fff</color>
-    <color name="subscribed_background_color">#d6d6d6</color>
-    <color name="subscribed_text_color">#717171</color>
-
+    <color name="video_overlay_color">#80000000</color>
+    <color name="subscribe_text_color">#FFFFFF</color>
+    <color name="subscribed_background_color">#333338</color>
+    <color name="subscribed_text_color">#D0D0D5</color>
     <color name="transparent_background_color">#00000000</color>
     <color name="selected_background_color">#96717171</color>
-
-    <!-- GigaGet theme -->
     <color name="bluegray">#607D8B</color>
-
-    <!-- GigaGet download Theme colors -->
     <color name="audio_left_to_load_color">#555555</color>
     <color name="audio_already_load_color">#000000</color>
-    <color name="video_left_to_load_color">#CD5656</color>
-    <color name="video_already_load_color">#BC211D</color>
+    <color name="video_left_to_load_color">#55555D</color>
+    <color name="video_already_load_color">#E50914</color>
     <color name="subtitle_left_to_load_color">#008ea4</color>
     <color name="subtitle_already_load_color">#005a71</color>
-
-    <!-- GigaGet Component colors -->
     <color name="white">#FFFFFF</color>
     <color name="white_secondary">#C9CACB</color>
-
-    <color name="gray">#616161</color>
-
-    <color name="black">#000</color>
-
+    <color name="gray">#77777F</color>
+    <color name="black">#000000</color>
 </resources>

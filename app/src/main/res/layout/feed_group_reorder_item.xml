@@ -11,8 +11,8 @@
     android:minHeight="?listPreferredItemHeightSmall"
     android:orientation="horizontal"
     app:cardBackgroundColor="?attr/card_item_background_color"
-    app:cardCornerRadius="5dp"
-    app:cardElevation="2dp">
+    app:cardCornerRadius="14dp"
+    app:cardElevation="1dp">
 
     <RelativeLayout
         android:layout_width="match_parent"

@@ -5,7 +5,8 @@
     android:layout_height="wrap_content"
     android:gravity="center_horizontal"
     android:orientation="vertical"
-    android:padding="16dp">
+    android:background="@drawable/ui_surface_ripple"
+    android:padding="20dp">
 
     <org.schabi.newpipe.views.NewPipeTextView
         android:id="@+id/error_message_view"

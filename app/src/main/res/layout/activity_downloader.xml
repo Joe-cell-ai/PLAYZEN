@@ -5,7 +5,8 @@
 
     <include
         layout="@layout/toolbar_layout"
-        android:id="@+id/toolbar_layout" />
+        android:id="@+id/toolbar_layout"
+        android:background="?android:attr/windowBackground" />
 
     <androidx.fragment.app.FragmentContainerView
         android:id="@+id/frame"

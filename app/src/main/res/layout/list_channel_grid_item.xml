@@ -5,11 +5,13 @@
     android:id="@+id/itemRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="?attr/selectableItemBackground"
+    android:background="@drawable/ui_surface_ripple"
     android:clickable="true"
     android:focusable="true"
     android:minWidth="@dimen/channel_item_grid_min_width"
-    android:padding="@dimen/channel_item_grid_padding">
+    android:padding="@dimen/channel_item_grid_padding"
+    android:layout_marginHorizontal="5dp"
+    android:layout_marginVertical="3dp">
 
     <com.google.android.material.imageview.ShapeableImageView
         android:id="@+id/itemThumbnailView"
