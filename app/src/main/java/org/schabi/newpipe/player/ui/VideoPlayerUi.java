@@ -130,6 +130,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private static final int POPUP_MENU_ID_AUDIO_TRACK = 70;
     private static final int POPUP_MENU_ID_PLAYBACK_SPEED = 79;
     private static final int POPUP_MENU_ID_CAPTION = 89;
+    private static final int POPUP_MENU_ID_SETTINGS_SPEED = 101;
+    private static final int POPUP_MENU_ID_SETTINGS_QUALITY = 102;
+    private static final int POPUP_MENU_ID_SETTINGS_AUDIO = 103;
+    private static final int POPUP_MENU_ID_SETTINGS_CAPTIONS = 104;
+    private static final int POPUP_MENU_ID_SETTINGS_RESIZE = 105;
+    private static final int POPUP_MENU_ID_SETTINGS_REPEAT = 106;
 
     protected boolean isSomePopupMenuVisible = false;
     private PopupMenu qualityPopupMenu;
@@ -1574,20 +1580,50 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
 
-        final boolean isMoreControlsVisible =
-                binding.secondaryControls.getVisibility() == View.VISIBLE;
+        final PopupMenu settingsMenu = new PopupMenu(
+                new ContextThemeWrapper(context, R.style.DarkPopupMenu),
+                binding.moreOptionsButton);
+        final Menu menu = settingsMenu.getMenu();
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_SPEED, 0,
+                R.string.player_settings_playback_speed);
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_QUALITY, 1,
+                R.string.player_settings_video_quality);
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_AUDIO, 2,
+                R.string.player_settings_audio_track);
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_CAPTIONS, 3,
+                R.string.player_settings_captions);
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_RESIZE, 4,
+                R.string.player_settings_screen_fit);
+        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_REPEAT, 5,
+                R.string.player_settings_repeat);
 
-        animateRotation(binding.moreOptionsButton, DEFAULT_CONTROLS_DURATION,
-                isMoreControlsVisible ? 0 : 180);
-        animate(binding.secondaryControls, !isMoreControlsVisible, DEFAULT_CONTROLS_DURATION,
-                AnimationType.SLIDE_AND_ALPHA, 0, () -> {
-                    // Fix for a ripple effect on background drawable.
-                    // When view returns from GONE state it takes more milliseconds than returning
-                    // from INVISIBLE state. And the delay makes ripple background end to fast
-                    if (isMoreControlsVisible) {
-                        binding.secondaryControls.setVisibility(View.INVISIBLE);
-                    }
-                });
+        settingsMenu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case POPUP_MENU_ID_SETTINGS_SPEED:
+                    onPlaybackSpeedClicked();
+                    return true;
+                case POPUP_MENU_ID_SETTINGS_QUALITY:
+                    onQualityClicked();
+                    return true;
+                case POPUP_MENU_ID_SETTINGS_AUDIO:
+                    onAudioTracksClicked();
+                    return true;
+                case POPUP_MENU_ID_SETTINGS_CAPTIONS:
+                    onCaptionClicked();
+                    return true;
+                case POPUP_MENU_ID_SETTINGS_RESIZE:
+                    onResizeClicked();
+                    return true;
+                case POPUP_MENU_ID_SETTINGS_REPEAT:
+                    onRepeatClicked();
+                    return true;
+                default:
+                    return false;
+            }
+        });
+        settingsMenu.setOnDismissListener(this);
+        isSomePopupMenuVisible = true;
+        settingsMenu.show();
         showControls(DEFAULT_CONTROLS_DURATION);
     }
 

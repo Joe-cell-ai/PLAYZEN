@@ -23,6 +23,12 @@
     <string name="search_with_service_name">Search %1$s</string>
     <string name="search_with_service_name_and_filter">Search %1$s (%2$s)</string>
     <string name="settings">Settings</string>
+    <string name="player_settings_playback_speed">Playback speed</string>
+    <string name="player_settings_video_quality">Video quality</string>
+    <string name="player_settings_audio_track">Audio track</string>
+    <string name="player_settings_captions">Subtitles and captions</string>
+    <string name="player_settings_screen_fit">Screen fit and aspect ratio</string>
+    <string name="player_settings_repeat">Repeat playback</string>
     <string name="did_you_mean">Did you mean \"%1$s\"?</string>
     <string name="search_showing_result_for">Showing results for: %s</string>
     <string name="share_dialog_title">Share with</string>
