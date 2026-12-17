@@ -5,7 +5,8 @@
     android:id="@+id/main_content"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"\n    android:background="?android:attr/windowBackground"
+    android:fitsSystemWindows="true"
+    android:background="?android:attr/windowBackground"
     tools:context="org.schabi.newpipe.player.PlayQueueActivity">
 
     <com.google.android.material.appbar.AppBarLayout
