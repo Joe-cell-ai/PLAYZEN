@@ -203,7 +203,7 @@
     <string name="file">File</string>
     <string name="notifications">Notifications</string>
     <string name="notification_channel_name">PLAYZEN notification</string>
-    <string name="notification_channel_description">Notifications for PLAYZEN\\'s player</string>
+    <string name="notification_channel_description">Notifications for PLAYZEN\'s player</string>
     <string name="app_update_notification_channel_name">App update notification</string>
     <string name="app_update_notification_channel_description">Notifications for new PLAYZEN versions</string>
     <string name="hash_channel_name">Video hash notification</string>
