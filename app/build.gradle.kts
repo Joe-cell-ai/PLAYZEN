@@ -21,7 +21,7 @@ plugins {
 val gitWorkingBranch = providers.exec {
     commandLine("git", "rev-parse", "--abbrev-ref", "HEAD")
 }.standardOutput.asText.map { it.trim() }
-val defaultBranches = listOf("master", "dev")
+val defaultBranches = listOf("main", "master", "dev")
 val workingBranch = gitWorkingBranch.getOrElse("")
 val normalizedWorkingBranch = workingBranch
     .replaceFirst("^[^A-Za-z]+".toRegex(), "")
@@ -64,17 +64,17 @@ configure<ApplicationExtension> {
             // suffix the app id and the app name with git branch name
             if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
                 applicationIdSuffix = ".debug"
-                resValue("string", "app_name", "PLAYZEN Debug")
+                resValue("string", "app_name", "PLAYZEN")
             } else {
                 applicationIdSuffix = ".debug.$normalizedWorkingBranch"
-                resValue("string", "app_name", "PLAYZEN $workingBranch")
+                resValue("string", "app_name", "PLAYZEN")
             }
         }
 
         release {
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
-                resValue("string", "app_name", "PLAYZEN $suffix")
+                resValue("string", "app_name", "PLAYZEN")
             }
             isMinifyEnabled = true
             isShrinkResources = true
