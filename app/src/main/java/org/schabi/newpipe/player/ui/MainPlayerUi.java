@@ -297,7 +297,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         closeItemsList();
         showHideKodiButton();
-        binding.fullScreenButton.setVisibility(View.GONE);
+        // Provide a direct fullscreen action that works even when auto-rotation is disabled.
+        binding.fullScreenButton.setVisibility(View.VISIBLE);
+        binding.fullScreenButton.setOnClickListener(
+                makeOnClickListener(() -> toggleFullscreen()));
         setupScreenRotationButton();
         binding.resizeTextView.setVisibility(View.VISIBLE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.VISIBLE);

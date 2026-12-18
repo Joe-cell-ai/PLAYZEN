@@ -89,14 +89,15 @@ configure<ApplicationExtension> {
             signingConfig = signingConfigs.getByName("debug")
             isDefault = true
 
-            // suffix the app id and the app name with git branch name
-            if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
-                applicationIdSuffix = ".continuous"
-                resValue("string", "app_name", "PLAYZEN Continuous")
+            // Keep the installed app identity stable across all branches.
+            // The branch suffix belongs only in the application ID, never the launcher label.
+            applicationIdSuffix = if (normalizedWorkingBranch.isEmpty()
+                || workingBranch in defaultBranches) {
+                ".continuous"
             } else {
-                applicationIdSuffix = ".continuous.$normalizedWorkingBranch"
-                resValue("string", "app_name", "PLAYZEN $workingBranch")
+                ".continuous.$normalizedWorkingBranch"
             }
+            resValue("string", "app_name", "PLAYZEN")
         }
     }
 
