@@ -27,6 +27,17 @@ val normalizedWorkingBranch = workingBranch
     .replaceFirst("^[^A-Za-z]+".toRegex(), "")
     .replace("[^0-9A-Za-z]+".toRegex(), "")
 
+val playzenReleaseStoreFile = providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").orNull
+val playzenReleaseStorePassword =
+    providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").orNull
+val playzenReleaseKeyAlias = providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").orNull
+val playzenReleaseKeyPassword =
+    providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").orNull
+val playzenReleaseSigningConfigured = playzenReleaseStoreFile != null
+    && playzenReleaseStorePassword != null
+    && playzenReleaseKeyAlias != null
+    && playzenReleaseKeyPassword != null
+
 kotlin {
     jvmToolchain(21)
 }
@@ -59,17 +70,11 @@ configure<ApplicationExtension> {
 
     signingConfigs {
         create("playzenRelease") {
-            val storeFilePath = providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").orNull
-            val storePasswordValue = providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").orNull
-            val keyAliasValue = providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").orNull
-            val keyPasswordValue = providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").orNull
-
-            if (storeFilePath != null && storePasswordValue != null
-                && keyAliasValue != null && keyPasswordValue != null) {
-                storeFile = file(storeFilePath)
-                storePassword = storePasswordValue
-                keyAlias = keyAliasValue
-                keyPassword = keyPasswordValue
+            if (playzenReleaseSigningConfigured) {
+                storeFile = file(playzenReleaseStoreFile!!)
+                storePassword = playzenReleaseStorePassword
+                keyAlias = playzenReleaseKeyAlias
+                keyPassword = playzenReleaseKeyPassword
             }
         }
     }
@@ -89,12 +94,7 @@ configure<ApplicationExtension> {
         }
 
         release {
-            val releaseSigningConfigured =
-                providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").isPresent
-                    && providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").isPresent
-                    && providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").isPresent
-                    && providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").isPresent
-            if (releaseSigningConfigured) {
+            if (playzenReleaseSigningConfigured) {
                 signingConfig = signingConfigs.getByName("playzenRelease")
             }
             System.getProperty("packageSuffix")?.let { suffix ->
