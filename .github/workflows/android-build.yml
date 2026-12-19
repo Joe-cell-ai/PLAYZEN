@@ -81,22 +81,39 @@ jobs:
             echo "PLAYZEN_CI_SIGNING_CONFIGURED=true"
           } >> "$GITHUB_ENV"
 
-      - name: Assemble consistently signed debug APK
+      - name: Assemble signed production and stable debug APKs
         if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
         shell: bash
         run: |
           set -euo pipefail
-          ./gradlew --no-daemon assembleDebug
-          APK="app/build/outputs/apk/debug/app-debug.apk"
-          test -s "$APK"
-          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$APK"
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$RELEASE_APK"
+
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$DEBUG_APK" | grep -F "package: name='com.joecellai.playzen.debug'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$RELEASE_APK" | grep -F "package: name='com.joecellai.playzen'"
+
+      - name: Upload installable production release APK
+        if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playzen-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
 
       - name: Upload installable debug APK
         if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playzen-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
 
