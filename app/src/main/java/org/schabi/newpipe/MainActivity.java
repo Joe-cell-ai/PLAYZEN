@@ -141,6 +141,8 @@ public class MainActivity extends AppCompatActivity {
 
     private SharedPreferences sharedPreferences;
     private SharedPreferences.Editor sharedPrefEditor;
+    private int bottomSheetStateBeforePictureInPicture = BottomSheetBehavior.STATE_COLLAPSED;
+    private boolean hasBottomSheetStateBeforePictureInPicture;
     /*//////////////////////////////////////////////////////////////////////////
     // Activity's LifeCycle
     //////////////////////////////////////////////////////////////////////////*/
@@ -285,6 +287,15 @@ public class MainActivity extends AppCompatActivity {
                 closePendingIntent
         );
 
+        // PiP must use the expanded video surface even when the in-app player was
+        // minimized to its bottom-sheet peek state. Remember that state so returning
+        // from PiP restores the user's in-app mini-player instead of leaving it expanded.
+        final BottomSheetBehavior<FrameLayout> bottomSheet =
+                BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder);
+        bottomSheetStateBeforePictureInPicture = bottomSheet.getState();
+        hasBottomSheetStateBeforePictureInPicture = true;
+        bottomSheet.setState(BottomSheetBehavior.STATE_EXPANDED);
+
         final PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
                 .setAspectRatio(new Rational(16, 9))
                 .setActions(java.util.Arrays.asList(playPauseAction, closeAction));
@@ -292,7 +303,9 @@ public class MainActivity extends AppCompatActivity {
             params.setAutoEnterEnabled(true);
             params.setSeamlessResizeEnabled(true);
         }
-        enterPictureInPictureMode(params.build());
+        if (!enterPictureInPictureMode(params.build())) {
+            restoreBottomSheetAfterPictureInPicture();
+        }
     }
 
     @Override
@@ -306,12 +319,30 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (isInPictureInPictureMode) {
+            // Keep the actual video surface expanded inside the PiP window.
+            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
+                    .setState(BottomSheetBehavior.STATE_EXPANDED);
             toolbarLayoutBinding.toolbar.setVisibility(View.GONE);
             mainBinding.fragmentHolder.setVisibility(View.GONE);
             mainBinding.getRoot().closeDrawers();
         } else {
             toolbarLayoutBinding.toolbar.setVisibility(View.VISIBLE);
             mainBinding.fragmentHolder.setVisibility(View.VISIBLE);
+            restoreBottomSheetAfterPictureInPicture();
+        }
+    }
+
+    private void restoreBottomSheetAfterPictureInPicture() {
+        if (!hasBottomSheetStateBeforePictureInPicture || mainBinding == null) {
+            return;
+        }
+        final int state = bottomSheetStateBeforePictureInPicture;
+        hasBottomSheetStateBeforePictureInPicture = false;
+        if (state == BottomSheetBehavior.STATE_HIDDEN) {
+            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
+                    .setState(BottomSheetBehavior.STATE_COLLAPSED);
+        } else {
+            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder).setState(state);
         }
     }
 
