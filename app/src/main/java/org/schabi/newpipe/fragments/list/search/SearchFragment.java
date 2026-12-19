@@ -138,6 +138,11 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     @State
     String lastSearchedString;
 
+    // Retain whether the last completed search was genuinely empty so a lost result list
+    // can be restored without repeatedly fetching searches that returned no results.
+    @State
+    protected boolean searchResultWasEmpty;
+
     @State
     String searchSuggestion;
 
@@ -290,12 +295,14 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
             if (wasLoading.getAndSet(false)) {
                 search(searchString, contentFilter, sortFilter);
                 return;
-            } else if (infoListAdapter.getItemsList().isEmpty()) {
-                if (savedState == null) {
+            } else if (infoListAdapter.getItemsList().isEmpty() && !isLoading.get()) {
+                if (savedState == null || !searchResultWasEmpty) {
+                    // The fragment state may survive player navigation while its adapter's
+                    // result list does not. Re-run the exact saved query instead of presenting
+                    // a false empty state.
                     search(searchString, contentFilter, sortFilter);
                     return;
-                } else if (!isLoading.get() && !wasSearchFocused && lastPanelError == null) {
-                    infoListAdapter.clearStreamItemList();
+                } else if (!wasSearchFocused && lastPanelError == null) {
                     showEmptyState();
                 }
             }
@@ -880,6 +887,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
         // prepare search
         lastSearchedString = this.searchString;
         this.searchString = theSearchString;
+        searchResultWasEmpty = false;
         infoListAdapter.clearStreamItemList();
         hideSuggestionsPanel();
         showMetaInfoInTextView(null, searchBinding.searchMetaInfoTextView,
@@ -954,6 +962,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
     private void onItemError(final Throwable exception) {
         if (exception instanceof SearchExtractor.NothingFoundException) {
+            searchResultWasEmpty = true;
             infoListAdapter.clearStreamItemList();
             showEmptyState();
         } else {
@@ -1081,6 +1090,7 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         lastSearchedString = searchString;
         nextPage = result.getNextPage();
+        searchResultWasEmpty = result.getRelatedItems().isEmpty();
 
         if (infoListAdapter.getItemsList().isEmpty()) {
             if (!result.getRelatedItems().isEmpty()) {
@@ -1130,6 +1140,9 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
     public void handleNextItems(final ListExtractor.InfoItemsPage<?> result) {
         showListFooter(false);
         infoListAdapter.addInfoItemList(result.getItems());
+        if (!result.getItems().isEmpty()) {
+            searchResultWasEmpty = false;
+        }
 
         if (!result.getErrors().isEmpty()) {
             // nextPage should be non-null at this point, because it refers to the page
