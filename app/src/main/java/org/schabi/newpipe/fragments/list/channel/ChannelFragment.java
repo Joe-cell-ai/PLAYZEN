@@ -470,7 +470,13 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
                     .getDefaultSharedPreferences(context);
 
             for (final ListLinkHandler linkHandler : currentInfo.getTabs()) {
-                final String tab = linkHandler.getContentFilters().get(0);
+                final List<String> contentFilters = linkHandler.getContentFilters();
+                if (contentFilters.isEmpty()) {
+                    Log.w(TAG, "Skipping channel tab without a content filter: " + linkHandler);
+                    continue;
+                }
+
+                final String tab = contentFilters.get(0);
                 if (ChannelTabHelper.showChannelTab(context, preferences, tab)) {
                     final ChannelTabFragment channelTabFragment =
                             ChannelTabFragment.getInstance(serviceId, linkHandler, name);
@@ -491,13 +497,23 @@ public class ChannelFragment extends BaseStateFragment<ChannelInfo>
         tabAdapter.notifyDataSetUpdate();
 
         for (int i = 0; i < tabAdapter.getCount(); i++) {
-            binding.tabLayout.getTabAt(i).setText(tabAdapter.getItemTitle(i));
+            final TabLayout.Tab tab = binding.tabLayout.getTabAt(i);
+            if (tab != null) {
+                tab.setText(tabAdapter.getItemTitle(i));
+            }
         }
 
-        // Restore previously selected tab
-        final TabLayout.Tab ltab = binding.tabLayout.getTabAt(lastTab);
-        if (ltab != null) {
-            binding.tabLayout.selectTab(ltab);
+        // Restore the previous tab when it still exists. If the available channel tabs changed
+        // (for example after extractor updates or restored preferences), fall back to the first
+        // available tab instead of leaving the ViewPager on an invalid position.
+        final int tabCount = tabAdapter.getCount();
+        if (tabCount > 0) {
+            lastTab = Math.max(0, Math.min(lastTab, tabCount - 1));
+            binding.viewPager.setCurrentItem(lastTab, false);
+            final TabLayout.Tab selectedTab = binding.tabLayout.getTabAt(lastTab);
+            if (selectedTab != null) {
+                binding.tabLayout.selectTab(selectedTab);
+            }
         }
     }
 
