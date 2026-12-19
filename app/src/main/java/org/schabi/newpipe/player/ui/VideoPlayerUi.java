@@ -38,7 +38,6 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
-import android.view.WindowManager.BadTokenException;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
@@ -127,6 +126,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected PlayerBinding binding;
     private final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
+    private boolean isDestroyed;
     @Nullable
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
@@ -447,6 +447,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     @Override
     public void destroy() {
+        isDestroyed = true;
+        controlsVisibilityHandler.removeCallbacksAndMessages(null);
         dismissSettingsDialog();
         dismissQualityDialog();
         super.destroy();
@@ -1723,7 +1725,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      */
     private boolean showPlayerDialogSafely(@NonNull final Dialog dialog,
                                            @NonNull final View anchor) {
-        if (!ViewCompat.isAttachedToWindow(anchor) || anchor.getWindowToken() == null) {
+        if (isDestroyed || !ViewCompat.isAttachedToWindow(anchor)
+                || anchor.getWindowToken() == null) {
             return false;
         }
 
@@ -1746,7 +1749,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         try {
             dialog.show();
             return dialog.isShowing();
-        } catch (BadTokenException exception) {
+        } catch (WindowManager.BadTokenException exception) {
             Log.w(TAG, "Could not show player dialog because its window is no longer valid",
                     exception);
             return false;
@@ -1860,7 +1863,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 qualityDialog = null;
             }
             isSomePopupMenuVisible = false;
-            if (player.isPlaying()) {
+            if (!isDestroyed && player.isPlaying()) {
                 hideControls(DEFAULT_CONTROLS_DURATION, 0);
                 hideSystemUIIfNeeded();
             }
