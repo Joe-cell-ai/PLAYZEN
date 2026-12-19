@@ -1649,7 +1649,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         setSettingsValue(dialog, R.id.quality_value, player.getSelectedVideoStream()
                 .map(VideoStream::getResolution).orElse("Auto"));
         setSettingsValue(dialog, R.id.audio_value, player.getSelectedAudioStream()
-                .map(stream -> Localization.audioTrackName(dialogContext, stream)).orElse("Default"));
+                .map(stream -> Localization.audioTrackName(dialogContext, stream))
+                .orElse("Default"));
         setSettingsValue(dialog, R.id.subtitles_value, binding.captionTextView.getText());
         setSettingsValue(dialog, R.id.screen_fit_value, binding.resizeTextView.getText());
         setSettingsValue(dialog, R.id.repeat_value, repeatModeLabel());
