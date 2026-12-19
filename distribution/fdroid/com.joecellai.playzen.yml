@@ -1,0 +1,18 @@
+Categories:Multimedia
+License:GPL-3.0-or-later
+AuthorName:PLAYZEN contributors
+WebSite:https://github.com/Joe-cell-ai/PLAYZEN
+SourceCode:https://github.com/Joe-cell-ai/PLAYZEN
+IssueTracker:https://github.com/Joe-cell-ai/PLAYZEN/issues
+Changelog:https://github.com/Joe-cell-ai/PLAYZEN/blob/main/RELEASE_NOTES.md
+AutoName:PLAYZEN
+RepoType:git
+Repo:https://github.com/Joe-cell-ai/PLAYZEN.git
+CurrentVersion:0.29.3
+CurrentVersionCode:1017
+Builds:
+  - versionName: 0.29.3
+    versionCode: 1017
+    commit: 62d29138690a3ee5c937104068a5d5d124cee0cc
+    gradle: yes
+    output: app/build/outputs/apk/release/app-release-unsigned.apk
