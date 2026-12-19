@@ -40,7 +40,7 @@ configure<ApplicationExtension> {
     namespace = NEWPIPE_APPLICATION_ID_OLD
 
     defaultConfig {
-        applicationId = NEWPIPE_APPLICATION_ID_OLD
+        applicationId = PLAYZEN_APPLICATION_ID
         resValue("string", "app_name", "PLAYZEN")
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
@@ -55,6 +55,23 @@ configure<ApplicationExtension> {
         System.getProperty("versionNameSuffix")?.let { versionNameSuffix = it }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("playzenRelease") {
+            val storeFilePath = providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").orNull
+            val storePasswordValue = providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").orNull
+            val keyAliasValue = providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").orNull
+            val keyPasswordValue = providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").orNull
+
+            if (storeFilePath != null && storePasswordValue != null
+                && keyAliasValue != null && keyPasswordValue != null) {
+                storeFile = file(storeFilePath)
+                storePassword = storePasswordValue
+                keyAlias = keyAliasValue
+                keyPassword = keyPasswordValue
+            }
+        }
     }
 
     buildTypes {
@@ -72,6 +89,14 @@ configure<ApplicationExtension> {
         }
 
         release {
+            val releaseSigningConfigured =
+                providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").isPresent
+                    && providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").isPresent
+                    && providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").isPresent
+                    && providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").isPresent
+            if (releaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("playzenRelease")
+            }
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
                 resValue("string", "app_name", "PLAYZEN")
