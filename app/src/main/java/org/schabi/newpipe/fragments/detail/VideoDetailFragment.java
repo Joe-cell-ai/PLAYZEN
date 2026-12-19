@@ -395,12 +395,7 @@ public final class VideoDetailFragment
     public void onStop() {
         super.onStop();
 
-        // A PiP activity is still actively presenting the video. Treating its transition
-        // to the stopped lifecycle state as a normal app exit switches the player to
-        // background/audio-only mode and removes the video surface from the PiP window.
-        final boolean isPictureInPicture = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
-                && activity.isInPictureInPictureMode();
-        if (!activity.isChangingConfigurations() && !isPictureInPicture) {
+        if (!activity.isChangingConfigurations()) {
             activity.sendBroadcast(new Intent(ACTION_VIDEO_FRAGMENT_STOPPED));
         }
     }
