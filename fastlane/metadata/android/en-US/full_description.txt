@@ -1,1 +1,14 @@
-NewPipe does not use any Google framework libraries, or the YouTube API. It only parses the website in order to gain the information it needs. Therefore this app can be used on devices without Google Services installed. Also, you don't need a YouTube account to use NewPipe, and it's FLOSS.
+PLAYZEN is an open-source Android media streaming application derived from the NewPipe project.
+
+Features include:
+- Search and discover supported media.
+- Stream video with available quality and subtitle options.
+- Background audio playback.
+- In-app mini-player and floating Popup Player.
+- Subscriptions, feeds, watch history, bookmarks, and playlists.
+- Download supported media and subtitles.
+- Import and export supported app data.
+
+PLAYZEN does not require a user account for its core playback features. Supported services and playback availability depend on upstream websites and extractor compatibility.
+
+PLAYZEN is an independent community project and is not affiliated with NewPipe e.V. It is free software distributed under GPL-3.0-or-later where applicable.

@@ -27,6 +27,17 @@ val normalizedWorkingBranch = workingBranch
     .replaceFirst("^[^A-Za-z]+".toRegex(), "")
     .replace("[^0-9A-Za-z]+".toRegex(), "")
 
+val playzenReleaseStoreFile = providers.environmentVariable("PLAYZEN_RELEASE_STORE_FILE").orNull
+val playzenReleaseStorePassword =
+    providers.environmentVariable("PLAYZEN_RELEASE_STORE_PASSWORD").orNull
+val playzenReleaseKeyAlias = providers.environmentVariable("PLAYZEN_RELEASE_KEY_ALIAS").orNull
+val playzenReleaseKeyPassword =
+    providers.environmentVariable("PLAYZEN_RELEASE_KEY_PASSWORD").orNull
+val playzenReleaseSigningConfigured = playzenReleaseStoreFile != null
+    && playzenReleaseStorePassword != null
+    && playzenReleaseKeyAlias != null
+    && playzenReleaseKeyPassword != null
+
 kotlin {
     jvmToolchain(21)
 }
@@ -40,7 +51,7 @@ configure<ApplicationExtension> {
     namespace = NEWPIPE_APPLICATION_ID_OLD
 
     defaultConfig {
-        applicationId = NEWPIPE_APPLICATION_ID_OLD
+        applicationId = PLAYZEN_APPLICATION_ID
         resValue("string", "app_name", "PLAYZEN")
         minSdk {
             version = release(NEWPIPE_VERSION_SDK_MIN)
@@ -55,6 +66,17 @@ configure<ApplicationExtension> {
         System.getProperty("versionNameSuffix")?.let { versionNameSuffix = it }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        create("playzenRelease") {
+            if (playzenReleaseSigningConfigured) {
+                storeFile = file(playzenReleaseStoreFile!!)
+                storePassword = playzenReleaseStorePassword
+                keyAlias = playzenReleaseKeyAlias
+                keyPassword = playzenReleaseKeyPassword
+            }
+        }
     }
 
     buildTypes {
@@ -72,6 +94,9 @@ configure<ApplicationExtension> {
         }
 
         release {
+            if (playzenReleaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("playzenRelease")
+            }
             System.getProperty("packageSuffix")?.let { suffix ->
                 applicationIdSuffix = suffix
                 resValue("string", "app_name", "PLAYZEN")

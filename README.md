@@ -3,52 +3,20 @@
 <p align="center"><strong>An open-source media streaming app for Android.</strong></p>
 
 <p align="center">
-  <a href="https://github.com/Joe-cell-ai/YouTube/actions/workflows/android-build.yml"><img src="https://github.com/Joe-cell-ai/YouTube/actions/workflows/android-build.yml/badge.svg?branch=main" alt="Android build status"></a>
+  <a href="https://github.com/Joe-cell-ai/PLAYZEN/actions/workflows/android-build.yml"><img src="https://github.com/Joe-cell-ai/PLAYZEN/actions/workflows/android-build.yml/badge.svg?branch=main" alt="Android build status"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0--or--later-blue.svg" alt="License GPL-3.0-or-later"></a>
 </p>
 
-<p align="center">
-  <a href="#screenshots">Screenshots</a> •
-  <a href="#supported-services">Supported services</a> •
-  <a href="#features">Features</a> •
-  <a href="#installation">Installation</a> •
-  <a href="#build-from-source">Build from source</a> •
-  <a href="#updating-from-upstream-newpipe">Upstream source updates</a> •
-  <a href="#moving-your-newpipe-data-to-playzen">Move your NewPipe data</a> •
-  <a href="#contributing">Contributing</a> •
-  <a href="#license-and-attribution">License</a>
-</p>
-
 > [!warning]
-> PLAYZEN is an independent community project derived from the NewPipe codebase. It is not an official NewPipe release and is not affiliated with NewPipe e.V. Streaming services can change their websites and APIs at any time, so playback or extraction may temporarily stop working. Use the app in accordance with the terms and laws that apply to you.
+> PLAYZEN is an independent community project derived from NewPipe. It is not an official NewPipe release and is not affiliated with NewPipe e.V. Streaming services can change their websites and APIs at any time. Use the app in accordance with the terms and laws that apply to you.
 
-## Screenshots
+## Installation
 
-The screenshot files currently present in this repository were inherited from the upstream NewPipe project. They are shown here as **upstream reference screenshots**, not as a claim that they depict the current PLAYZEN interface. Replace this gallery with fresh PLAYZEN device captures before publishing a PLAYZEN release.
+Install production builds only from the [PLAYZEN GitHub Releases](https://github.com/Joe-cell-ai/PLAYZEN/releases) page or a future trusted distribution listing linked from this README. Debug APKs from GitHub Actions are development builds and are not production releases.
 
-<p align="center">
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/00.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/00.png" alt="Upstream NewPipe reference screenshot 00" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/01.png" alt="Upstream NewPipe reference screenshot 01" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/02.png" alt="Upstream NewPipe reference screenshot 02" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/03.png" alt="Upstream NewPipe reference screenshot 03" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/04.png" alt="Upstream NewPipe reference screenshot 04" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/05.png" alt="Upstream NewPipe reference screenshot 05" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/06.png" alt="Upstream NewPipe reference screenshot 06" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/07.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/07.png" alt="Upstream NewPipe reference screenshot 07" width="160"></a>
-  <a href="fastlane/metadata/android/en-US/images/phoneScreenshots/08.png"><img src="fastlane/metadata/android/en-US/images/phoneScreenshots/08.png" alt="Upstream NewPipe reference screenshot 08" width="160"></a>
-</p>
+PLAYZEN uses the Android application ID `com.joecellai.playzen`. Android treats it as a separate app from NewPipe (`org.schabi.newpipe`) and from older PLAYZEN builds that used NewPipe's ID. Android does not automatically transfer app data between those installations. Before uninstalling an older build, export your subscriptions, playlists, settings, and other data using the app's available export functions and keep the export file somewhere safe.
 
-## Supported services
-
-PLAYZEN inherits service extraction support from the NewPipe project and its extractor libraries. The available services depend on the extractor version bundled by the current build. The upstream project has supported services such as:
-
-- YouTube and YouTube Music
-- PeerTube and compatible instances
-- Bandcamp
-- SoundCloud
-- media.ccc.de
-
-This list describes upstream extractor support and is not a guarantee that every service is working in every PLAYZEN release. Check the app and the current release notes for the behavior of the version you are using.
+The floating Popup Player uses Android's special **Display over other apps** permission. Android controls this permission and may require additional user action depending on how the app was installed. PLAYZEN does not bypass or suppress Android's security checks. The in-app mini-player does not require overlay permission.
 
 ## Features
 
@@ -61,22 +29,47 @@ This list describes upstream extractor support and is not a guarantee that every
 - Download supported media and subtitles.
 - Import and export supported app data.
 
-Features and availability can vary by service and by build.
+Feature availability depends on the service and the current extractor version.
 
-## Contributing
+## Supported services
 
-Bug reports, fixes, documentation improvements, and tested feature contributions are welcome. Before opening a change, check the existing issues and workflows, keep changes focused, and run the relevant Gradle checks.
+PLAYZEN inherits extraction support from NewPipe and its extractor libraries. Supported services can change; check the app and release notes for current behavior.
 
-When contributing changes derived from upstream projects or third-party libraries, preserve their copyright notices, SPDX headers, license files, and required attribution.
+## Building from source
+
+Requirements: JDK 21, Android SDK, and the Android SDK platform/build tools required by the project.
+
+```bash
+git clone https://github.com/Joe-cell-ai/PLAYZEN.git
+cd PLAYZEN
+./gradlew testDebugUnitTest assembleDebug
+```
+
+The debug APK is a development build. Do not distribute it as a production release.
+
+## Production releases and signing
+
+Production releases are created by pushing a version tag such as `v0.29.4`. The GitHub Actions release workflow builds and signs the APK using repository Actions secrets. Configure these secrets before creating a release tag:
+
+- `PLAYZEN_KEYSTORE_BASE64`: base64-encoded release keystore.
+- `PLAYZEN_STORE_PASSWORD`: keystore password.
+- `PLAYZEN_KEY_ALIAS`: signing key alias.
+- `PLAYZEN_KEY_PASSWORD`: signing key password.
+
+Keep the keystore and passwords private and backed up securely. Never commit them to the repository. The signing key must remain stable for all future updates distributed through the same channel; losing or changing it prevents normal in-place upgrades.
+
+The release workflow fails rather than publishing an unsigned APK if signing secrets are missing. See [release signing and distribution](distribution/RELEASES.md) for the exact setup and F-Droid preparation notes.
+
+## Screenshots
+
+Current repository screenshots may include upstream NewPipe reference images. They are not presented as verified captures of the current PLAYZEN interface. Replace them with genuine PLAYZEN screenshots before submitting a store listing.
 
 ## Privacy
 
-PLAYZEN's network requests depend on the service being accessed and the features you use. Review the app's permissions and the privacy information of the services you access. Do not assume that a third-party streaming service receives no request metadata simply because PLAYZEN does not require you to sign in.
+Network requests depend on the service being accessed and the features used. Review app permissions and the privacy information of the services you access. Do not assume that third-party services receive no request metadata.
 
 ## License and attribution
 
-PLAYZEN is derived from the [NewPipe open-source project](https://github.com/TeamNewPipe/NewPipe) and includes other third-party components. The applicable source files retain their original copyright and SPDX notices. Do not remove or rewrite those notices when modifying the code.
+PLAYZEN is derived from the [NewPipe open-source project](https://github.com/TeamNewPipe/NewPipe) and includes third-party components. Preserve original copyright notices, SPDX headers, license files, and required attributions. The project is licensed under GPL-3.0-or-later where applicable; individual dependencies may have their own licenses. See [LICENSE](LICENSE).
 
-The project is licensed under the GNU General Public License, version 3 or (at your option) any later version, where applicable. See [LICENSE](LICENSE) and individual source-file notices for the license terms. Third-party dependencies may have their own licenses.
-
-PLAYZEN is an independent project. NewPipe and the NewPipe name belong to their respective rights holders; this repository is not the official NewPipe project.
+PLAYZEN is an independent project. NewPipe and the NewPipe name belong to their respective rights holders.
