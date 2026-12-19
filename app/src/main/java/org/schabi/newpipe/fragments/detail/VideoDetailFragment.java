@@ -210,6 +210,11 @@ public final class VideoDetailFragment
     protected boolean autoPlayEnabled = true;
     private boolean forceFullscreen = false;
 
+    private boolean fullscreenDetailLayoutHidden;
+    private int detailContentRootVisibility = View.VISIBLE;
+    private int viewPagerVisibility = View.VISIBLE;
+    private int tabLayoutVisibility = View.VISIBLE;
+
     @Nullable
     private StreamInfo currentInfo = null;
     private Disposable currentWorker;
@@ -970,7 +975,7 @@ public final class VideoDetailFragment
             pageAdapter.updateItem(DESCRIPTION_TAB_TAG, new DescriptionFragment(info));
         }
 
-        binding.viewPager.setVisibility(View.VISIBLE);
+        binding.viewPager.setVisibility(isFullscreen() ? View.GONE : View.VISIBLE);
         // make sure the tab layout is visible
         updateTabLayoutVisibility();
         pageAdapter.notifyDataSetUpdate();
@@ -995,7 +1000,8 @@ public final class VideoDetailFragment
             return;
         }
 
-        if (pageAdapter.getCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
+        if (isFullscreen() || pageAdapter.getCount() < 2
+                || binding.viewPager.getVisibility() != View.VISIBLE) {
             // hide tab layout if there is only one tab or if the view pager is also hidden
             binding.tabLayout.setVisibility(View.GONE);
         } else {
@@ -1556,10 +1562,10 @@ public final class VideoDetailFragment
                         info.getViewCount()));
             } else if (info.getStreamType().equals(StreamType.LIVE_STREAM)) {
                 binding.detailViewCountView.setText(Localization
-                        .localizeWatchingCount(activity, info.getViewCount()));
+                        .shortWatchingCount(activity, info.getViewCount()));
             } else {
                 binding.detailViewCountView.setText(Localization
-                        .localizeViewCount(activity, info.getViewCount()));
+                        .shortViewCount(activity, info.getViewCount()));
             }
             binding.detailViewCountView.setVisibility(View.VISIBLE);
         } else {
@@ -1926,8 +1932,25 @@ public final class VideoDetailFragment
         if (fullscreen) {
             hideSystemUiIfNeeded();
             binding.overlayPlayPauseButton.requestFocus();
+
+            if (!fullscreenDetailLayoutHidden) {
+                detailContentRootVisibility = binding.detailContentRootLayout.getVisibility();
+                viewPagerVisibility = binding.viewPager.getVisibility();
+                tabLayoutVisibility = binding.tabLayout.getVisibility();
+                fullscreenDetailLayoutHidden = true;
+            }
+            binding.detailContentRootLayout.setVisibility(View.GONE);
+            binding.viewPager.setVisibility(View.GONE);
+            binding.tabLayout.setVisibility(View.GONE);
         } else {
             showSystemUi();
+
+            if (fullscreenDetailLayoutHidden) {
+                binding.detailContentRootLayout.setVisibility(detailContentRootVisibility);
+                binding.viewPager.setVisibility(viewPagerVisibility);
+                binding.tabLayout.setVisibility(tabLayoutVisibility);
+                fullscreenDetailLayoutHidden = false;
+            }
         }
 
         if (binding.relatedItemsLayout != null) {
