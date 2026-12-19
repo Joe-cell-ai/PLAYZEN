@@ -21,10 +21,6 @@
 package org.schabi.newpipe;
 
 import android.app.AlertDialog;
-import android.app.PendingIntent;
-import android.app.PictureInPictureParams;
-import android.app.RemoteAction;
-import android.graphics.drawable.Icon;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -36,7 +32,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.util.Rational;
 import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -141,8 +136,6 @@ public class MainActivity extends AppCompatActivity {
 
     private SharedPreferences sharedPreferences;
     private SharedPreferences.Editor sharedPrefEditor;
-    private int bottomSheetStateBeforePictureInPicture = BottomSheetBehavior.STATE_COLLAPSED;
-    private boolean hasBottomSheetStateBeforePictureInPicture;
     /*//////////////////////////////////////////////////////////////////////////
     // Activity's LifeCycle
     //////////////////////////////////////////////////////////////////////////*/
@@ -241,117 +234,6 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "App moved to foreground");
     }
 
-    @Override
-    public void onUserLeaveHint() {
-        super.onUserLeaveHint();
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
-            return;
-        }
-
-        final PlayerHolder playerHolder = PlayerHolder.getInstance();
-        if (!playerHolder.isPlayerOpen()
-                || playerHolder.getType() != org.schabi.newpipe.player.PlayerType.MAIN
-                || !playerHolder.isPlaying()) {
-            return;
-        }
-
-        final Intent playPauseIntent = new Intent(NotificationConstants.ACTION_PLAY_PAUSE)
-                .setPackage(getPackageName());
-        final PendingIntent playPausePendingIntent = PendingIntent.getBroadcast(
-                this,
-                4102,
-                playPauseIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        final boolean isPlaying = playerHolder.isPlaying();
-        final RemoteAction playPauseAction = new RemoteAction(
-                Icon.createWithResource(this,
-                        isPlaying ? R.drawable.ic_pause : R.drawable.ic_play_arrow),
-                getString(isPlaying ? R.string.pause : R.string.play),
-                getString(isPlaying ? R.string.pause : R.string.play),
-                playPausePendingIntent
-        );
-
-        final Intent closeIntent = new Intent(NotificationConstants.ACTION_CLOSE)
-                .setPackage(getPackageName());
-        final PendingIntent closePendingIntent = PendingIntent.getBroadcast(
-                this,
-                4101,
-                closeIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-        final RemoteAction closeAction = new RemoteAction(
-                Icon.createWithResource(this, R.drawable.ic_close),
-                getString(R.string.close),
-                getString(R.string.close),
-                closePendingIntent
-        );
-
-        // PiP must use the expanded video surface even when the in-app player was
-        // minimized to its bottom-sheet peek state. Remember that state so returning
-        // from PiP restores the user's in-app mini-player instead of leaving it expanded.
-        final BottomSheetBehavior<FrameLayout> bottomSheet =
-                BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder);
-        bottomSheetStateBeforePictureInPicture = bottomSheet.getState();
-        hasBottomSheetStateBeforePictureInPicture = true;
-        bottomSheet.setState(BottomSheetBehavior.STATE_EXPANDED);
-
-        final PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
-                .setAspectRatio(new Rational(16, 9))
-                .setActions(java.util.Arrays.asList(playPauseAction, closeAction));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            params.setAutoEnterEnabled(true);
-            params.setSeamlessResizeEnabled(true);
-        }
-        if (!enterPictureInPictureMode(params.build())) {
-            restoreBottomSheetAfterPictureInPicture();
-        }
-    }
-
-    @Override
-    public void onPictureInPictureModeChanged(
-            final boolean isInPictureInPictureMode,
-            @NonNull final android.content.res.Configuration newConfig
-    ) {
-        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig);
-        if (mainBinding == null) {
-            return;
-        }
-
-        if (isInPictureInPictureMode) {
-            // Keep the actual video surface expanded inside the PiP window.
-            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
-                    .setState(BottomSheetBehavior.STATE_EXPANDED);
-            toolbarLayoutBinding.toolbar.setVisibility(View.GONE);
-            mainBinding.fragmentHolder.setVisibility(View.GONE);
-            mainBinding.getRoot().closeDrawers();
-        } else {
-            toolbarLayoutBinding.toolbar.setVisibility(View.VISIBLE);
-            mainBinding.fragmentHolder.setVisibility(View.VISIBLE);
-            restoreBottomSheetAfterPictureInPicture();
-        }
-    }
-
-    private void restoreBottomSheetAfterPictureInPicture() {
-        if (!hasBottomSheetStateBeforePictureInPicture || mainBinding == null) {
-            return;
-        }
-        final int state = bottomSheetStateBeforePictureInPicture;
-        hasBottomSheetStateBeforePictureInPicture = false;
-        if (state == BottomSheetBehavior.STATE_HIDDEN) {
-            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder)
-                    .setState(BottomSheetBehavior.STATE_COLLAPSED);
-        } else {
-            BottomSheetBehavior.from(mainBinding.fragmentPlayerHolder).setState(state);
-        }
-    }
-
-    @Override
-    protected void onStop() {
-        super.onStop();
-        sharedPrefEditor.putBoolean(KEY_IS_IN_BACKGROUND, true).apply();
-        Log.d(TAG, "App moved to background");
-    }
     private void setupDrawer() throws ExtractionException {
         addDrawerMenuForCurrentService();
 
