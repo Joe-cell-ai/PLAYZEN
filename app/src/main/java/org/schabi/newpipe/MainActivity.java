@@ -234,6 +234,13 @@ public class MainActivity extends AppCompatActivity {
         Log.d(TAG, "App moved to foreground");
     }
 
+    @Override
+    protected void onStop() {
+        super.onStop();
+        sharedPrefEditor.putBoolean(KEY_IS_IN_BACKGROUND, true).apply();
+        Log.d(TAG, "App moved to background");
+    }
+
     private void setupDrawer() throws ExtractionException {
         addDrawerMenuForCurrentService();
 
