@@ -1804,7 +1804,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             final WindowManager.LayoutParams attributes = window.getAttributes();
             attributes.width = (int) (280 * density + 0.5f);
-            attributes.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            attributes.height = Math.min(
+                    (int) ((availableStreams.size() * 48 + 64) * density + 0.5f),
+                    context.getResources().getDisplayMetrics().heightPixels * 3 / 4);
             attributes.dimAmount = 0.5f;
             window.setAttributes(attributes);
         }
