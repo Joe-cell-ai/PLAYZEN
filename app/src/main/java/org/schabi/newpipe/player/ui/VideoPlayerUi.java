@@ -16,6 +16,7 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.getTimeString;
 import static org.schabi.newpipe.player.helper.PlayerHelper.nextResizeModeAndSaveToPrefs;
 import static org.schabi.newpipe.player.helper.PlayerHelper.retrieveSeekDurationFromPreferences;
 
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -33,9 +34,11 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -106,7 +109,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
     private static final float[] PLAYBACK_SPEEDS = {
-            0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
+            0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
             2.0f, 2.5f, 3.0f, 3.5f, 4.0f
     };
 
@@ -145,6 +148,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private PopupMenu audioTrackPopupMenu;
     protected PopupMenu playbackSpeedPopupMenu;
     private PopupMenu captionPopupMenu;
+    @Nullable
+    private Dialog settingsDialog;
     @Nullable
     private TranscriptPanelController transcriptPanelController;
 
@@ -1183,10 +1188,17 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             return;
         }
 
+        final int selectedStreamIndex = Optional.ofNullable(player.getCurrentMetadata())
+                .flatMap(MediaItemTag::getMaybeQuality)
+                .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
+                .orElse(-1);
+        qualityPopupMenu.getMenu().setGroupCheckable(POPUP_MENU_ID_QUALITY, true, true);
         for (int i = 0; i < availableStreams.size(); i++) {
             final VideoStream videoStream = availableStreams.get(i);
-            qualityPopupMenu.getMenu().add(POPUP_MENU_ID_QUALITY, i, Menu.NONE, MediaFormat
-                    .getNameById(videoStream.getFormatId()) + " " + videoStream.getResolution());
+            final MenuItem item = qualityPopupMenu.getMenu().add(
+                    POPUP_MENU_ID_QUALITY, i, Menu.NONE, videoStream.getResolution());
+            item.setCheckable(true);
+            item.setChecked(i == selectedStreamIndex);
         }
         qualityPopupMenu.setOnMenuItemClickListener(this);
         qualityPopupMenu.setOnDismissListener(this);
@@ -1617,51 +1629,189 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
 
-        final PopupMenu settingsMenu = new PopupMenu(
-                new ContextThemeWrapper(context, R.style.DarkPopupMenu),
-                binding.moreOptionsButton);
-        final Menu menu = settingsMenu.getMenu();
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_SPEED, 0,
-                R.string.player_settings_playback_speed);
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_QUALITY, 1,
-                R.string.player_settings_video_quality);
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_AUDIO, 2,
-                R.string.player_settings_audio_track);
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_CAPTIONS, 3,
-                R.string.player_settings_captions);
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_RESIZE, 4,
-                R.string.player_settings_screen_fit);
-        menu.add(Menu.NONE, POPUP_MENU_ID_SETTINGS_REPEAT, 5,
-                R.string.player_settings_repeat);
+        final Dialog dialog = new Dialog(context, R.style.DarkDialogTheme);
+        dialog.setContentView(R.layout.youtube_settings_menu);
+        dialog.setCanceledOnTouchOutside(true);
+        settingsDialog = dialog;
 
-        settingsMenu.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case POPUP_MENU_ID_SETTINGS_SPEED:
-                    onPlaybackSpeedClicked();
-                    return true;
-                case POPUP_MENU_ID_SETTINGS_QUALITY:
-                    onQualityClicked();
-                    return true;
-                case POPUP_MENU_ID_SETTINGS_AUDIO:
-                    onAudioTracksClicked();
-                    return true;
-                case POPUP_MENU_ID_SETTINGS_CAPTIONS:
-                    onCaptionClicked();
-                    return true;
-                case POPUP_MENU_ID_SETTINGS_RESIZE:
-                    onResizeClicked();
-                    return true;
-                case POPUP_MENU_ID_SETTINGS_REPEAT:
-                    onRepeatClicked();
-                    return true;
-                default:
-                    return false;
+        setSettingsValue(dialog, R.id.speed_value, formatSpeed(player.getPlaybackSpeed()));
+        setSettingsValue(dialog, R.id.quality_value, player.getSelectedVideoStream()
+                .map(VideoStream::getResolution).orElse("Auto"));
+        setSettingsValue(dialog, R.id.audio_value, player.getSelectedAudioStream()
+                .map(stream -> Localization.audioTrackName(context, stream)).orElse("Default"));
+        setSettingsValue(dialog, R.id.subtitles_value, binding.captionTextView.getText());
+        setSettingsValue(dialog, R.id.screen_fit_value, binding.resizeTextView.getText());
+        setSettingsValue(dialog, R.id.repeat_value, repeatModeLabel());
+
+        dialog.findViewById(R.id.menu_playback_speed).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            if (playbackSpeedPopupMenu != null) {
+                playbackSpeedPopupMenu.show();
+                isSomePopupMenuVisible = true;
             }
         });
-        settingsMenu.setOnDismissListener(this);
+        dialog.findViewById(R.id.menu_video_quality).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            showQualitySelectionDialog();
+        });
+        dialog.findViewById(R.id.menu_audio_track).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            if (audioTrackPopupMenu != null) {
+                onAudioTracksClicked();
+            }
+        });
+        dialog.findViewById(R.id.menu_subtitles).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            onCaptionClicked();
+        });
+        dialog.findViewById(R.id.menu_screen_fit).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            onResizeClicked();
+            isSomePopupMenuVisible = false;
+        });
+        dialog.findViewById(R.id.menu_repeat).setOnClickListener(view -> {
+            dismissSettingsDialog();
+            onRepeatClicked();
+            isSomePopupMenuVisible = false;
+        });
+
+        dialog.setOnDismissListener(ignored -> {
+            if (settingsDialog == dialog) {
+                settingsDialog = null;
+            }
+            isSomePopupMenuVisible = false;
+        });
+
+        final android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            final float density = context.getResources().getDisplayMetrics().density;
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            final WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.width = (int) (280 * density + 0.5f);
+            attributes.height = WindowManager.LayoutParams.WRAP_CONTENT;
+            attributes.gravity = Gravity.BOTTOM | Gravity.END;
+            attributes.x = (int) (16 * density + 0.5f);
+            attributes.y = (int) (64 * density + 0.5f);
+            attributes.dimAmount = 0.5f;
+            window.setAttributes(attributes);
+        }
+
         isSomePopupMenuVisible = true;
-        settingsMenu.show();
+        dialog.show();
         showControls(DEFAULT_CONTROLS_DURATION);
+    }
+
+    private void setSettingsValue(@NonNull final Dialog dialog, final int viewId,
+                                  @Nullable final CharSequence value) {
+        final TextView textView = dialog.findViewById(viewId);
+        if (textView != null && value != null) {
+            textView.setText(value);
+        }
+    }
+
+    private String repeatModeLabel() {
+        switch (player.getRepeatMode()) {
+            case REPEAT_MODE_ONE:
+                return "One";
+            case REPEAT_MODE_ALL:
+                return "All";
+            default:
+                return "Off";
+        }
+    }
+
+    private void dismissSettingsDialog() {
+        if (settingsDialog != null) {
+            final Dialog dialog = settingsDialog;
+            settingsDialog = null;
+            dialog.dismiss();
+        }
+    }
+
+    private void showQualitySelectionDialog() {
+        final List<VideoStream> availableStreams = Optional.ofNullable(player.getCurrentMetadata())
+                .flatMap(MediaItemTag::getMaybeQuality)
+                .map(MediaItemTag.Quality::getSortedVideoStreams)
+                .orElse(Collections.emptyList());
+        if (availableStreams.isEmpty()) {
+            isSomePopupMenuVisible = false;
+            return;
+        }
+
+        final int selectedStreamIndex = Optional.ofNullable(player.getCurrentMetadata())
+                .flatMap(MediaItemTag::getMaybeQuality)
+                .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
+                .orElse(-1);
+        final Dialog dialog = new Dialog(context, R.style.DarkDialogTheme);
+        dialog.setContentView(R.layout.youtube_quality_menu);
+        final LinearLayout options = dialog.findViewById(R.id.quality_options_container);
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int rowHeight = (int) (48 * density + 0.5f);
+        final int horizontalPadding = (int) (16 * density + 0.5f);
+        final int checkWidth = (int) (24 * density + 0.5f);
+
+        dialog.findViewById(R.id.quality_header).setOnClickListener(view -> dialog.dismiss());
+        for (int i = 0; i < availableStreams.size(); i++) {
+            final int streamIndex = i;
+            final VideoStream stream = availableStreams.get(i);
+            final boolean selected = i == selectedStreamIndex;
+            final LinearLayout row = new LinearLayout(context);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(rowHeight);
+            row.setPadding(horizontalPadding, 0, horizontalPadding, 0);
+            row.setBackgroundResource(android.R.drawable.list_selector_background);
+
+            final TextView checkmark = new TextView(context);
+            checkmark.setText(selected ? "✓" : "");
+            checkmark.setTextColor(Color.WHITE);
+            checkmark.setTextSize(18);
+            row.addView(checkmark, new LinearLayout.LayoutParams(checkWidth,
+                    WindowManager.LayoutParams.WRAP_CONTENT));
+
+            final TextView label = new TextView(context);
+            label.setText(stream.getResolution());
+            label.setTextColor(Color.WHITE);
+            label.setTextSize(14);
+            final LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
+                    0, WindowManager.LayoutParams.WRAP_CONTENT, 1);
+            labelParams.setMarginStart(horizontalPadding);
+            row.addView(label, labelParams);
+
+            row.setContentDescription(stream.getResolution());
+            row.setOnClickListener(view -> {
+                if (streamIndex != selectedStreamIndex) {
+                    player.setPlaybackQuality(stream.getResolution());
+                    binding.qualityTextView.setText(stream.getResolution());
+                }
+                dialog.dismiss();
+            });
+            options.addView(row, new LinearLayout.LayoutParams(
+                    WindowManager.LayoutParams.MATCH_PARENT, rowHeight));
+        }
+
+        dialog.setOnDismissListener(ignored -> {
+            isSomePopupMenuVisible = false;
+            if (player.isPlaying()) {
+                hideControls(DEFAULT_CONTROLS_DURATION, 0);
+                hideSystemUIIfNeeded();
+            }
+        });
+        final android.view.Window window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawableResource(android.R.color.transparent);
+            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+            final WindowManager.LayoutParams attributes = window.getAttributes();
+            attributes.width = (int) (280 * density + 0.5f);
+            attributes.height = Math.min(
+                    (int) ((availableStreams.size() * 48 + 64) * density + 0.5f),
+                    context.getResources().getDisplayMetrics().heightPixels * 3 / 4);
+            attributes.dimAmount = 0.5f;
+            window.setAttributes(attributes);
+        }
+        isSomePopupMenuVisible = true;
+        dialog.show();
     }
 
     private void onPlayWithKodiClicked() {
