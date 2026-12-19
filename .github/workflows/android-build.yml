@@ -47,16 +47,83 @@ jobs:
           sdkmanager --install "platforms;android-37.2"
           test -d "$ANDROID_HOME/platforms/android-37.2"
 
-      - name: Run unit tests and assemble debug APK
+      - name: Run unit tests
         shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon testDebugUnitTest assembleDebug
+          ./gradlew --no-daemon testDebugUnitTest
 
-      - name: Upload debug APK
+      - name: Configure persistent PLAYZEN APK signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PLAYZEN_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.PLAYZEN_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAYZEN_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAYZEN_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$KEYSTORE_BASE64" || -z "$STORE_PASSWORD" || -z "$KEY_ALIAS" || -z "$KEY_PASSWORD" ]]; then
+            echo "PLAYZEN release-signing secrets are not all configured; tests passed, but no installable APK will be published."
+            echo "PLAYZEN_CI_SIGNING_CONFIGURED=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+
+          KEYSTORE="$RUNNER_TEMP/playzen-release.jks"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$KEYSTORE"
+          test -s "$KEYSTORE"
+          keytool -list -keystore "$KEYSTORE" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+
+          {
+            echo "PLAYZEN_RELEASE_STORE_FILE=$KEYSTORE"
+            echo "PLAYZEN_RELEASE_STORE_PASSWORD=$STORE_PASSWORD"
+            echo "PLAYZEN_RELEASE_KEY_ALIAS=$KEY_ALIAS"
+            echo "PLAYZEN_RELEASE_KEY_PASSWORD=$KEY_PASSWORD"
+            echo "PLAYZEN_CI_SIGNING_CONFIGURED=true"
+          } >> "$GITHUB_ENV"
+
+      - name: Assemble signed production and stable debug APKs
+        if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon assembleDebug assembleRelease
+
+          DEBUG_APK="app/build/outputs/apk/debug/app-debug.apk"
+          RELEASE_APK="app/build/outputs/apk/release/app-release.apk"
+          test -s "$DEBUG_APK"
+          test -s "$RELEASE_APK"
+
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$DEBUG_APK"
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose --print-certs "$RELEASE_APK"
+
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$DEBUG_APK" | grep -F "package: name='com.joecellai.playzen.debug'"
+          "$ANDROID_HOME/build-tools/37.0.0/aapt" dump badging "$RELEASE_APK" | grep -F "package: name='com.joecellai.playzen'"
+
+      - name: Upload installable production release APK
+        if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: playzen-release-apk
+          path: app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload installable debug APK
+        if: env.PLAYZEN_CI_SIGNING_CONFIGURED == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: playzen-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+      - name: Explain missing signing configuration
+        if: env.PLAYZEN_CI_SIGNING_CONFIGURED != 'true'
+        shell: bash
+        run: |
+          {
+            echo "## APK artifact not published"
+            echo ""
+            echo "Unit tests completed. The installable debug APK was intentionally skipped because one or more PLAYZEN signing secrets are missing."
+            echo "Configure all four PLAYZEN signing secrets, then rerun this workflow."
+          } >> "$GITHUB_STEP_SUMMARY"
