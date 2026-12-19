@@ -135,7 +135,8 @@ public final class PermissionHelper {
                 final String title = context.getString(R.string.permission_display_over_apps);
                 new AlertDialog.Builder(context)
                         .setTitle(title)
-                        .setMessage(R.string.permission_display_over_apps_restricted_settings_message)
+                        .setMessage(
+                                R.string.permission_display_over_apps_restricted_settings_message)
                         .setPositiveButton(R.string.permission_open_app_info, (dialog, which) -> {
                             final Intent intent = new Intent(
                                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
