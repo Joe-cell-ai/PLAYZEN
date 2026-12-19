@@ -1722,6 +1722,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      * Shows a player dialog only while its anchor is attached to a live window.
      * The attachment check avoids using an Activity window token after the player UI has detached;
      * the exception guard covers the race where the Activity is destroyed after the check.
+     *
+     * @param dialog dialog to show
+     * @param anchor attached player view used to validate the window
+     * @return whether the dialog was shown successfully
      */
     private boolean showPlayerDialogSafely(@NonNull final Dialog dialog,
                                            @NonNull final View anchor) {
@@ -1749,7 +1753,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         try {
             dialog.show();
             return dialog.isShowing();
-        } catch (WindowManager.BadTokenException exception) {
+        } catch (final WindowManager.BadTokenException exception) {
             Log.w(TAG, "Could not show player dialog because its window is no longer valid",
                     exception);
             return false;
