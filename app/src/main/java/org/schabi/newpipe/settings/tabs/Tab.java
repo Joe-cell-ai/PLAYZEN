@@ -714,7 +714,7 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return feedGroupName == null || feedGroupName.isEmpty()
+            return feedGroupName == null || feedGroupName.trim().isEmpty()
                     || NO_NAME.equals(feedGroupName)
                     ? context.getString(R.string.fragment_feed_title)
                     : feedGroupName;
@@ -752,8 +752,8 @@ public abstract class Tab {
             }
             final FeedGroupTab other = (FeedGroupTab) obj;
             return super.equals(obj)
-                    && feedGroupId.equals(other.feedGroupId)
-                    && feedGroupName.equals(other.feedGroupName)
+                    && Objects.equals(feedGroupId, other.feedGroupId)
+                    && Objects.equals(feedGroupName, other.feedGroupName)
                     && iconId == other.iconId;
         }
 
