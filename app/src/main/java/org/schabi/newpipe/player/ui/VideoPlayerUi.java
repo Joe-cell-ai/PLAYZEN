@@ -1639,7 +1639,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
 
-        final Dialog dialog = new Dialog(context, R.style.DarkDialogTheme);
+        final Context dialogContext = binding.moreOptionsButton.getContext();
+        final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
         dialog.setContentView(R.layout.youtube_settings_menu);
         dialog.setCanceledOnTouchOutside(true);
         settingsDialog = dialog;
@@ -1648,7 +1649,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         setSettingsValue(dialog, R.id.quality_value, player.getSelectedVideoStream()
                 .map(VideoStream::getResolution).orElse("Auto"));
         setSettingsValue(dialog, R.id.audio_value, player.getSelectedAudioStream()
-                .map(stream -> Localization.audioTrackName(context, stream)).orElse("Default"));
+                .map(stream -> Localization.audioTrackName(dialogContext, stream)).orElse("Default"));
         setSettingsValue(dialog, R.id.subtitles_value, binding.captionTextView.getText());
         setSettingsValue(dialog, R.id.screen_fit_value, binding.resizeTextView.getText());
         setSettingsValue(dialog, R.id.repeat_value, repeatModeLabel());
@@ -1694,7 +1695,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         final android.view.Window window = dialog.getWindow();
         if (window != null) {
-            final float density = context.getResources().getDisplayMetrics().density;
+            final float density = dialogContext.getResources().getDisplayMetrics().density;
             window.setBackgroundDrawableResource(android.R.color.transparent);
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
             final WindowManager.LayoutParams attributes = window.getAttributes();
@@ -1734,7 +1735,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             return false;
         }
 
-        Context currentContext = context;
+        Context currentContext = anchor.getContext();
         while (currentContext instanceof ContextWrapper) {
             if (currentContext instanceof Activity) {
                 final Activity activity = (Activity) currentContext;
@@ -1813,7 +1814,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 .flatMap(MediaItemTag::getMaybeQuality)
                 .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
                 .orElse(-1);
-        final Dialog dialog = new Dialog(context, R.style.DarkDialogTheme);
+        final Context dialogContext = binding.moreOptionsButton.getContext();
+        final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
         qualityDialog = dialog;
         dialog.setContentView(R.layout.youtube_quality_menu);
         final LinearLayout options = dialog.findViewById(R.id.quality_options_container);
