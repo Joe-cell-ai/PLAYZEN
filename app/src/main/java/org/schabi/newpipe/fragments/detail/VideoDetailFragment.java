@@ -1561,10 +1561,10 @@ public final class VideoDetailFragment
                         info.getViewCount()));
             } else if (info.getStreamType().equals(StreamType.LIVE_STREAM)) {
                 binding.detailViewCountView.setText(Localization
-                        .localizeWatchingCount(activity, info.getViewCount()));
+                        .shortWatchingCount(activity, info.getViewCount()));
             } else {
                 binding.detailViewCountView.setText(Localization
-                        .localizeViewCount(activity, info.getViewCount()));
+                        .shortViewCount(activity, info.getViewCount()));
             }
             binding.detailViewCountView.setVisibility(View.VISIBLE);
         } else {
