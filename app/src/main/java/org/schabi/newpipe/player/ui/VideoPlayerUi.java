@@ -16,7 +16,10 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.getTimeString;
 import static org.schabi.newpipe.player.helper.PlayerHelper.nextResizeModeAndSaveToPrefs;
 import static org.schabi.newpipe.player.helper.PlayerHelper.retrieveSeekDurationFromPreferences;
 
+import android.app.Activity;
 import android.app.Dialog;
+import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -35,6 +38,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.view.WindowManager.BadTokenException;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
@@ -150,6 +154,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private PopupMenu captionPopupMenu;
     @Nullable
     private Dialog settingsDialog;
+    @Nullable
+    private Dialog qualityDialog;
     @Nullable
     private TranscriptPanelController transcriptPanelController;
 
@@ -441,6 +447,8 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     @Override
     public void destroy() {
+        dismissSettingsDialog();
+        dismissQualityDialog();
         super.destroy();
         binding.endScreen.setImageDrawable(null);
         deinitPlayerSeekOverlay();
@@ -1698,8 +1706,51 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
 
         isSomePopupMenuVisible = true;
-        dialog.show();
+        if (!showPlayerDialogSafely(dialog, binding.moreOptionsButton)) {
+            if (settingsDialog == dialog) {
+                settingsDialog = null;
+            }
+            isSomePopupMenuVisible = false;
+            return;
+        }
         showControls(DEFAULT_CONTROLS_DURATION);
+    }
+
+    /**
+     * Shows a player dialog only while its anchor is attached to a live window.
+     * The attachment check avoids using an Activity window token after the player UI has detached;
+     * the exception guard covers the race where the Activity is destroyed after the check.
+     */
+    private boolean showPlayerDialogSafely(@NonNull final Dialog dialog,
+                                           @NonNull final View anchor) {
+        if (!ViewCompat.isAttachedToWindow(anchor) || anchor.getWindowToken() == null) {
+            return false;
+        }
+
+        Context currentContext = context;
+        while (currentContext instanceof ContextWrapper) {
+            if (currentContext instanceof Activity) {
+                final Activity activity = (Activity) currentContext;
+                if (activity.isFinishing() || activity.isDestroyed()) {
+                    return false;
+                }
+                break;
+            }
+            final Context baseContext = ((ContextWrapper) currentContext).getBaseContext();
+            if (baseContext == currentContext) {
+                break;
+            }
+            currentContext = baseContext;
+        }
+
+        try {
+            dialog.show();
+            return dialog.isShowing();
+        } catch (BadTokenException exception) {
+            Log.w(TAG, "Could not show player dialog because its window is no longer valid",
+                    exception);
+            return false;
+        }
     }
 
     private void setSettingsValue(@NonNull final Dialog dialog, final int viewId,
@@ -1725,7 +1776,19 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         if (settingsDialog != null) {
             final Dialog dialog = settingsDialog;
             settingsDialog = null;
-            dialog.dismiss();
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
+        }
+    }
+
+    private void dismissQualityDialog() {
+        if (qualityDialog != null) {
+            final Dialog dialog = qualityDialog;
+            qualityDialog = null;
+            if (dialog.isShowing()) {
+                dialog.dismiss();
+            }
         }
     }
 
@@ -1744,6 +1807,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
                 .orElse(-1);
         final Dialog dialog = new Dialog(context, R.style.DarkDialogTheme);
+        qualityDialog = dialog;
         dialog.setContentView(R.layout.youtube_quality_menu);
         final LinearLayout options = dialog.findViewById(R.id.quality_options_container);
         final float density = context.getResources().getDisplayMetrics().density;
@@ -1792,6 +1856,9 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
 
         dialog.setOnDismissListener(ignored -> {
+            if (qualityDialog == dialog) {
+                qualityDialog = null;
+            }
             isSomePopupMenuVisible = false;
             if (player.isPlaying()) {
                 hideControls(DEFAULT_CONTROLS_DURATION, 0);
@@ -1811,7 +1878,12 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             window.setAttributes(attributes);
         }
         isSomePopupMenuVisible = true;
-        dialog.show();
+        if (!showPlayerDialogSafely(dialog, binding.moreOptionsButton)) {
+            if (qualityDialog == dialog) {
+                qualityDialog = null;
+            }
+            isSomePopupMenuVisible = false;
+        }
     }
 
     private void onPlayWithKodiClicked() {
