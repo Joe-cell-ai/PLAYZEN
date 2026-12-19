@@ -20,7 +20,7 @@
         <ImageView
             android:layout_width="24dp"
             android:layout_height="24dp"
-            android:contentDescription="@string/back"
+            android:contentDescription="@string/player_settings_video_quality"
             android:src="@drawable/ic_arrow_back"
             android:tint="#FFFFFF" />
 
@@ -39,9 +39,15 @@
         android:layout_height="1dp"
         android:background="#3D3D3D" />
 
-    <LinearLayout
-        android:id="@+id/quality_options_container"
+    <ScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical" />
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:id="@+id/quality_options_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical" />
+    </ScrollView>
 </LinearLayout>
