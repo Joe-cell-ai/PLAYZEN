@@ -1090,7 +1090,8 @@ public class SearchFragment extends BaseListFragment<SearchInfo, ListExtractor.I
 
         lastSearchedString = searchString;
         nextPage = result.getNextPage();
-        searchResultWasEmpty = result.getRelatedItems().isEmpty();
+        searchResultWasEmpty = infoListAdapter.getItemsList().isEmpty()
+                && result.getRelatedItems().isEmpty();
 
         if (infoListAdapter.getItemsList().isEmpty()) {
             if (!result.getRelatedItems().isEmpty()) {
