@@ -221,9 +221,7 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            // TODO: find a better name for the blank tab (maybe "blank_tab") or replace it with
-            //       context.getString(R.string.app_name);
-            return "NewPipe"; // context.getString(R.string.blank_page_summary);
+            return context.getString(R.string.blank_page_summary);
         }
 
         @DrawableRes
@@ -716,7 +714,10 @@ public abstract class Tab {
 
         @Override
         public String getTabName(final Context context) {
-            return context.getString(R.string.fragment_feed_title);
+            return feedGroupName == null || feedGroupName.trim().isEmpty()
+                    || NO_NAME.equals(feedGroupName)
+                    ? context.getString(R.string.fragment_feed_title)
+                    : feedGroupName;
         }
 
         @DrawableRes
@@ -751,8 +752,8 @@ public abstract class Tab {
             }
             final FeedGroupTab other = (FeedGroupTab) obj;
             return super.equals(obj)
-                    && feedGroupId.equals(other.feedGroupId)
-                    && feedGroupName.equals(other.feedGroupName)
+                    && Objects.equals(feedGroupId, other.feedGroupId)
+                    && Objects.equals(feedGroupName, other.feedGroupName)
                     && iconId == other.iconId;
         }
 

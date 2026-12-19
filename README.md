@@ -20,20 +20,28 @@ The floating Popup Player uses Android's special **Display over other apps** per
 
 ## Features
 
-- Discover and search supported video and audio content.
-- Browse channels, playlists, and albums where supported by the service.
-- Stream video with available resolution and subtitle options.
-- Background audio playback and floating-player support.
-- Channel subscriptions, groups, and feed updates.
-- Watch history, playback resume, bookmarks, and local playlists.
-- Download supported media and subtitles.
-- Import and export supported app data.
+### Playback and media management
 
-Feature availability depends on the service and the current extractor version.
+- Discover and search video and audio content through the configured streaming service.
+- Browse channels, playlists, albums, and service-provided discovery feeds where available.
+- Stream video with the resolutions, audio tracks, subtitles, and playback controls exposed by the selected service.
+- Continue audio playback in the background using the shared NewPipe-derived player service.
+- Use the floating Popup Player when Android's overlay permission is granted.
+- Download supported media and subtitles through the integrated NewPipe download manager.
+- Manage subscriptions, feed groups, bookmarks, watch history, and local playlists.
+- Import and export supported databases, settings, and subscription data using the app's backup tools.
 
-## Supported services
+### PLAYZEN-specific behavior
 
-PLAYZEN inherits extraction support from NewPipe and its extractor libraries. Supported services can change; check the app and release notes for current behavior.
+- **Home discovery ranking:** PLAYZEN's Home feed reorders the service-provided discovery results using local subscription affinity, enabled watch history, and enabled search history. This changes ranking only; the streaming service still supplies the available videos. Personalization signals are processed locally and are not uploaded by this ranking code.
+- **Feed-group tab labels:** each configured feed-group tab displays its own group name.
+- **PLAYZEN identity:** the app uses its own user-facing name, application ID, and release configuration while retaining required NewPipe and third-party attributions.
+
+### Inherited functionality and service limitations
+
+PLAYZEN is derived from NewPipe. Core extraction, playback, downloads, backup/restore, subscriptions, and feed notification mechanisms reuse upstream NewPipe components and third-party libraries. These are integrated application features, not claims that PLAYZEN independently reimplemented those subsystems.
+
+Service compatibility is determined by the current NewPipe Extractor implementation and each service's changing website/API behavior. A service may expose only some content types or channel tabs. A channel Home tab is not guaranteed when the service/extractor does not provide a corresponding tab. Background feed notifications also depend on Android WorkManager scheduling, network constraints, user settings, and system notification permissions; Android may defer periodic work.
 
 ## Building from source
 
@@ -62,7 +70,7 @@ The release workflow fails rather than publishing an unsigned APK if signing sec
 
 ## Screenshots
 
-Current repository screenshots may include upstream NewPipe reference images. They are not presented as verified captures of the current PLAYZEN interface. Replace them with genuine PLAYZEN screenshots before submitting a store listing.
+The screenshots currently in the repository are upstream NewPipe reference images, not verified PLAYZEN captures. They are retained as implementation references only. Replace this section with genuine captures from a PLAYZEN build running on a physical device before publishing a store listing or presenting the images as PLAYZEN's interface.
 
 ## Privacy
 
