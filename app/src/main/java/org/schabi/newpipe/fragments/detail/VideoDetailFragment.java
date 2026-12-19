@@ -210,6 +210,11 @@ public final class VideoDetailFragment
     protected boolean autoPlayEnabled = true;
     private boolean forceFullscreen = false;
 
+    private boolean fullscreenDetailLayoutHidden;
+    private int detailContentRootVisibility = View.VISIBLE;
+    private int viewPagerVisibility = View.VISIBLE;
+    private int tabLayoutVisibility = View.VISIBLE;
+
     @Nullable
     private StreamInfo currentInfo = null;
     private Disposable currentWorker;
@@ -1926,8 +1931,25 @@ public final class VideoDetailFragment
         if (fullscreen) {
             hideSystemUiIfNeeded();
             binding.overlayPlayPauseButton.requestFocus();
+
+            if (!fullscreenDetailLayoutHidden) {
+                detailContentRootVisibility = binding.detailContentRootLayout.getVisibility();
+                viewPagerVisibility = binding.viewPager.getVisibility();
+                tabLayoutVisibility = binding.tabLayout.getVisibility();
+                fullscreenDetailLayoutHidden = true;
+            }
+            binding.detailContentRootLayout.setVisibility(View.GONE);
+            binding.viewPager.setVisibility(View.GONE);
+            binding.tabLayout.setVisibility(View.GONE);
         } else {
             showSystemUi();
+
+            if (fullscreenDetailLayoutHidden) {
+                binding.detailContentRootLayout.setVisibility(detailContentRootVisibility);
+                binding.viewPager.setVisibility(viewPagerVisibility);
+                binding.tabLayout.setVisibility(tabLayoutVisibility);
+                fullscreenDetailLayoutHidden = false;
+            }
         }
 
         if (binding.relatedItemsLayout != null) {
