@@ -128,6 +128,29 @@ public final class PermissionHelper {
                 return false;
             // from Android R the ACTION_MANAGE_OVERLAY_PERMISSION will only point to the menu,
             // so let’s add a dialog that points the user to the right setting.
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                // Android 13+ can block special permissions for locally installed APKs.
+                // The user must explicitly allow restricted settings from this app's App info
+                // screen before Android will let them grant overlay access.
+                final String title = context.getString(R.string.permission_display_over_apps);
+                new AlertDialog.Builder(context)
+                        .setTitle(title)
+                        .setMessage(R.string.permission_display_over_apps_restricted_settings_message)
+                        .setPositiveButton(R.string.permission_open_app_info, (dialog, which) -> {
+                            final Intent intent = new Intent(
+                                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                    Uri.parse("package:" + context.getPackageName())
+                            );
+                            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            try {
+                                context.startActivity(intent);
+                            } catch (final ActivityNotFoundException ignored) {
+                            }
+                        })
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setCancelable(true)
+                        .show();
+                return false;
             } else {
                 final String appName = context.getApplicationInfo()
                         .loadLabel(context.getPackageManager()).toString();
@@ -145,7 +168,6 @@ public final class PermissionHelper {
                         .setTitle(title)
                         .setMessage(Html.fromHtml(message, Html.FROM_HTML_MODE_COMPACT))
                         .setPositiveButton("OK", (dialog, which) -> {
-                            // we don’t need the package name here, since it won’t do anything on >R
                             final Intent intent =
                                     new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION);
                             try {
