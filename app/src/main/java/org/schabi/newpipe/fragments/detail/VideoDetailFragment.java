@@ -975,7 +975,7 @@ public final class VideoDetailFragment
             pageAdapter.updateItem(DESCRIPTION_TAB_TAG, new DescriptionFragment(info));
         }
 
-        binding.viewPager.setVisibility(View.VISIBLE);
+        binding.viewPager.setVisibility(isFullscreen() ? View.GONE : View.VISIBLE);
         // make sure the tab layout is visible
         updateTabLayoutVisibility();
         pageAdapter.notifyDataSetUpdate();
@@ -1000,7 +1000,8 @@ public final class VideoDetailFragment
             return;
         }
 
-        if (pageAdapter.getCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
+        if (isFullscreen() || pageAdapter.getCount() < 2
+                || binding.viewPager.getVisibility() != View.VISIBLE) {
             // hide tab layout if there is only one tab or if the view pager is also hidden
             binding.tabLayout.setVisibility(View.GONE);
         } else {
