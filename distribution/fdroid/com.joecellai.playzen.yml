@@ -13,6 +13,6 @@ CurrentVersionCode:1017
 Builds:
   - versionName: 0.29.3
     versionCode: 1017
-    commit: 62d29138690a3ee5c937104068a5d5d124cee0cc
+    commit: caa38721c697ddaf542b5b4768848e42a06a1f04
     gradle: yes
     output: app/build/outputs/apk/release/app-release-unsigned.apk
