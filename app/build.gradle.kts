@@ -83,13 +83,13 @@ configure<ApplicationExtension> {
         debug {
             isDebuggable = true
 
-            // suffix the app id and the app name with git branch name
-            if (normalizedWorkingBranch.isEmpty() || workingBranch in defaultBranches) {
-                applicationIdSuffix = ".debug"
-                resValue("string", "app_name", "PLAYZEN")
-            } else {
-                applicationIdSuffix = ".debug.$normalizedWorkingBranch"
-                resValue("string", "app_name", "PLAYZEN")
+            // Keep one stable install identity across main and feature-branch CI artifacts.
+            // CI signs this variant with the persistent PLAYZEN release keystore when configured.
+            applicationIdSuffix = ".debug"
+            resValue("string", "app_name", "PLAYZEN")
+
+            if (playzenReleaseSigningConfigured) {
+                signingConfig = signingConfigs.getByName("playzenRelease")
             }
         }
 
