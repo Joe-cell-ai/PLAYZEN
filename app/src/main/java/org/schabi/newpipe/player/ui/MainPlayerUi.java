@@ -45,6 +45,7 @@ import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.exoplayer2.ui.SubtitleView;
+import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.video.VideoSize;
 
 import org.schabi.newpipe.R;
@@ -952,10 +953,16 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             // how controls changes it's position from `0` to `nav bar height` padding.
             // So just hide the controls to hide this visual inconsistency
             hideControls(0, 0);
+            // Fill the fullscreen viewport while preserving the video's aspect ratio.
+            // ZOOM crops only the overflow instead of leaving side/top letterboxing.
+            setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
         } else {
             // Apply window insets because Android will not do it when orientation changes
             // from landscape to portrait (open vertical video to reproduce)
             binding.playbackControlRoot.setPadding(0, 0, 0, 0);
+            // Restore the user's saved resize preference outside fullscreen. If they changed
+            // Screen fit from the settings menu while fullscreen, the newly saved mode is used.
+            setResizeMode(PlayerHelper.retrieveResizeModeFromPrefs(player));
         }
         fragmentListener.onFullscreenStateChanged(isFullscreen);
 
