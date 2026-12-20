@@ -143,7 +143,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private static final int POPUP_MENU_ID_SETTINGS_QUALITY = 102;
     private static final int POPUP_MENU_ID_SETTINGS_AUDIO = 103;
     private static final int POPUP_MENU_ID_SETTINGS_CAPTIONS = 104;
-    private static final int POPUP_MENU_ID_SETTINGS_RESIZE = 105;
     private static final int POPUP_MENU_ID_SETTINGS_REPEAT = 106;
 
     protected boolean isSomePopupMenuVisible = false;
@@ -1637,7 +1636,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 .map(stream -> Localization.audioTrackName(dialogContext, stream))
                 .orElse("Default"));
         setSettingsValue(dialog, R.id.subtitles_value, binding.captionTextView.getText());
-        setSettingsValue(dialog, R.id.screen_fit_value, binding.resizeTextView.getText());
         setSettingsValue(dialog, R.id.repeat_value, repeatModeLabel());
 
         dialog.findViewById(R.id.menu_playback_speed).setOnClickListener(view -> {
@@ -1660,11 +1658,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         dialog.findViewById(R.id.menu_subtitles).setOnClickListener(view -> {
             dismissSettingsDialog();
             onCaptionClicked();
-        });
-        dialog.findViewById(R.id.menu_screen_fit).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            onResizeClicked();
-            isSomePopupMenuVisible = false;
         });
         dialog.findViewById(R.id.menu_repeat).setOnClickListener(view -> {
             dismissSettingsDialog();
