@@ -147,8 +147,12 @@ public abstract class BaseDescriptionFragment extends BaseFragment {
     private void showDescriptionTranslationLanguages() {
         new AlertDialog.Builder(requireContext())
                 .setTitle(R.string.translate_description_to)
-                .setItems(TextTranslationService.LANGUAGE_NAMES, (dialog, which) -> {
+                .setSingleChoiceItems(TextTranslationService.LANGUAGE_NAMES,
+                        TextTranslationService.getPreferredTargetLanguageIndex(requireContext()),
+                        (dialog, which) -> {
                     final String target = TextTranslationService.LANGUAGE_CODES[which];
+                    TextTranslationService.setPreferredTargetLanguage(requireContext(), target);
+                    dialog.dismiss();
                     binding.detailTranslateButton.setEnabled(false);
                     binding.detailTranslateButton.setText(R.string.translating_description);
                     final String source = binding.detailDescriptionView.getText().toString();
