@@ -7,10 +7,15 @@ package org.schabi.newpipe.fragments.list.kiosk;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
+import android.view.View;
+import android.widget.HorizontalScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
+
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
@@ -21,6 +26,7 @@ import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.history.model.StreamHistoryEntry;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
+import org.schabi.newpipe.database.stream.model.StreamStateEntity;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
@@ -37,10 +43,12 @@ import org.schabi.newpipe.util.ServiceHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * PLAYZEN Home discovery feed with local, privacy-respecting recommendation ranking.
@@ -54,10 +62,19 @@ public final class HomeFragment extends DefaultKioskFragment {
     private static final String LIVE = "live";
     private static final int MAX_HISTORY_SIGNALS = 96;
     private static final int MAX_SEARCH_INTERESTS = 20;
+    private static final String SECTION_FOR_YOU = "for_you";
+    private static final String SECTION_CONTINUE = "continue";
+    private static final String SECTION_SUBSCRIPTIONS = "subscriptions";
+    private static final String SECTION_TRENDING = "trending";
 
     private final CompositeDisposable personalizationDisposables = new CompositeDisposable();
     private Map<String, Integer> channelAffinity = Collections.emptyMap();
     private List<String> searchInterests = Collections.emptyList();
+    private Map<String, Integer> topicAffinity = Collections.emptyMap();
+    private Set<String> subscriptionChannels = Collections.emptySet();
+    private Set<String> unfinishedStreams = Collections.emptySet();
+    private final List<InfoItem> sourceItems = new ArrayList<>();
+    private String selectedSection = SECTION_FOR_YOU;
     private boolean personalizationReady;
 
     @Override
@@ -84,6 +101,8 @@ public final class HomeFragment extends DefaultKioskFragment {
     @Override
     public void handleResult(@NonNull final KioskInfo result) {
         super.handleResult(result);
+        sourceItems.clear();
+        sourceItems.addAll(infoListAdapter.getItemsList());
         rankCurrentItems();
     }
 
@@ -92,6 +111,11 @@ public final class HomeFragment extends DefaultKioskFragment {
             @NonNull final ListExtractor.InfoItemsPage<StreamInfoItem> result
     ) {
         super.handleNextItems(result);
+        for (final InfoItem item : result.getItems()) {
+            if (!sourceItems.contains(item)) {
+                sourceItems.add(item);
+            }
+        }
         rankCurrentItems();
     }
 
@@ -161,6 +185,43 @@ public final class HomeFragment extends DefaultKioskFragment {
         return null;
     }
 
+    @Override
+    protected Supplier<View> getListHeaderSupplier() {
+        return () -> {
+            final HorizontalScrollView scrollView = new HorizontalScrollView(requireContext());
+            scrollView.setHorizontalScrollBarEnabled(false);
+            final ChipGroup chipGroup = new ChipGroup(requireContext());
+            chipGroup.setSingleSelection(true);
+            chipGroup.setSelectionRequired(true);
+            chipGroup.setPadding(dp(12), dp(8), dp(12), dp(8));
+            addSectionChip(chipGroup, R.string.home_section_for_you, SECTION_FOR_YOU);
+            addSectionChip(chipGroup, R.string.home_section_continue_watching, SECTION_CONTINUE);
+            addSectionChip(chipGroup, R.string.home_section_subscriptions, SECTION_SUBSCRIPTIONS);
+            addSectionChip(chipGroup, R.string.home_section_trending, SECTION_TRENDING);
+            scrollView.addView(chipGroup);
+            return scrollView;
+        };
+    }
+
+    private int dp(final int value) {
+        return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
+    }
+
+    private void addSectionChip(final ChipGroup group, final int labelId,
+                                final String section) {
+        final Chip chip = new Chip(requireContext());
+        chip.setText(labelId);
+        chip.setCheckable(true);
+        chip.setClickable(true);
+        chip.setTag(section);
+        chip.setChecked(selectedSection.equals(section));
+        chip.setOnClickListener(view -> {
+            selectedSection = section;
+            rankCurrentItems();
+        });
+        group.addView(chip);
+    }
+
     private void loadPersonalizationSignals() {
         final Context context = requireContext();
         final SharedPreferences preferences =
@@ -188,17 +249,23 @@ public final class HomeFragment extends DefaultKioskFragment {
 
         final Single<List<SubscriptionEntity>> subscriptions =
                 NewPipeDatabase.getInstance(context).subscriptionDAO().getAll().firstOrError();
+        final Single<List<StreamStateEntity>> streamStates =
+                NewPipeDatabase.getInstance(context).streamStateDAO().getAll().firstOrError();
 
         personalizationDisposables.add(Single.zip(
                 watchHistory,
                 subscriptions,
                 searchHistory,
+                streamStates,
                 HomeFragment::buildPersonalizationSignals
         ).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
                 .subscribe(signals -> {
                     channelAffinity = signals.channelAffinity;
                     searchInterests = signals.searchInterests;
+                    topicAffinity = signals.topicAffinity;
+                    subscriptionChannels = signals.subscriptionChannels;
+                    unfinishedStreams = signals.unfinishedStreams;
                     personalizationReady = true;
                     rankCurrentItems();
                 }, throwable -> {
@@ -211,7 +278,8 @@ public final class HomeFragment extends DefaultKioskFragment {
     private static PersonalizationSignals buildPersonalizationSignals(
             final List<StreamHistoryEntry> historyEntries,
             final List<SubscriptionEntity> subscriptions,
-            final List<String> searches
+            final List<String> searches,
+            final List<StreamStateEntity> streamStates
     ) {
         final Map<String, Integer> affinity = new HashMap<>();
         final List<StreamHistoryEntry> recentHistory = new ArrayList<>(historyEntries);
@@ -239,6 +307,39 @@ public final class HomeFragment extends DefaultKioskFragment {
             }
         }
 
+        final Map<String, Integer> topics = new HashMap<>();
+        int topicPosition = 0;
+        for (final StreamHistoryEntry entry : recentHistory) {
+            if (topicPosition >= MAX_HISTORY_SIGNALS) {
+                break;
+            }
+            final int recencyWeight = Math.max(1, 12 - Math.min(11, topicPosition / 8));
+            addTopicTerms(topics, entry.getStreamEntity().getTitle(),
+                    recencyWeight + (int) Math.min(8L, entry.getRepeatCount() * 2));
+            topicPosition++;
+        }
+
+        final Set<String> subscribedChannels = new HashSet<>();
+        for (final SubscriptionEntity subscription : subscriptions) {
+            final String channel = normalize(subscription.getName());
+            if (!channel.isEmpty()) {
+                subscribedChannels.add(channel);
+            }
+        }
+
+        final Map<Long, StreamStateEntity> stateByStream = new HashMap<>();
+        for (final StreamStateEntity state : streamStates) {
+            stateByStream.put(state.getStreamUid(), state);
+        }
+        final Set<String> continueWatching = new HashSet<>();
+        for (final StreamHistoryEntry entry : recentHistory) {
+            final StreamStateEntity state = stateByStream.get(entry.getStreamEntity().getUid());
+            if (state != null && !state.isFinished(entry.getStreamEntity().getDuration())) {
+                continueWatching.add(streamKey(entry.getStreamEntity().getServiceId(),
+                        entry.getStreamEntity().getUrl()));
+            }
+        }
+
         final List<String> interests = new ArrayList<>();
         for (final String search : searches) {
             final String term = normalize(search);
@@ -250,7 +351,31 @@ public final class HomeFragment extends DefaultKioskFragment {
             }
         }
 
-        return new PersonalizationSignals(affinity, interests);
+        for (final String search : searches) {
+            addTopicTerms(topics, search, 8);
+        }
+
+        return new PersonalizationSignals(affinity, interests, topics,
+                subscribedChannels, continueWatching);
+    }
+
+    private static void addTopicTerms(final Map<String, Integer> topics,
+                                      @Nullable final String text,
+                                      final int weight) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        final String[] words = normalize(text).split("[^\\p{L}\\p{N}]+");
+        for (final String word : words) {
+            if (word.length() >= 3 && !isCommonWord(word)) {
+                topics.merge(word, weight, Integer::sum);
+            }
+        }
+    }
+
+    private static boolean isCommonWord(final String word) {
+        return "|the|and|for|with|from|this|that|you|your|are|was|how|what|why|new|video|official|episode|full|part|"
+                .contains("|" + word + "|");
     }
 
     private void rankCurrentItems() {
@@ -258,14 +383,36 @@ public final class HomeFragment extends DefaultKioskFragment {
             return;
         }
 
-        final List<InfoItem> items = infoListAdapter.getItemsList();
-        if (items.size() < 2) {
-            return;
+        final List<InfoItem> visibleItems = infoListAdapter.getItemsList();
+        visibleItems.clear();
+        for (final InfoItem item : sourceItems) {
+            if (matchesSelectedSection(item)) {
+                visibleItems.add(item);
+            }
         }
-
-        items.sort((left, right) -> Integer.compare(
-                recommendationScore(right), recommendationScore(left)));
+        if (SECTION_FOR_YOU.equals(selectedSection)) {
+            visibleItems.sort((left, right) -> Integer.compare(
+                    recommendationScore(right), recommendationScore(left)));
+        }
         infoListAdapter.notifyDataSetChanged();
+    }
+
+    private boolean matchesSelectedSection(final InfoItem item) {
+        if (!(item instanceof StreamInfoItem)) {
+            return false;
+        }
+        final StreamInfoItem stream = (StreamInfoItem) item;
+        if (SECTION_CONTINUE.equals(selectedSection)) {
+            return unfinishedStreams.contains(streamKey(stream.getServiceId(), stream.getUrl()));
+        }
+        if (SECTION_SUBSCRIPTIONS.equals(selectedSection)) {
+            return subscriptionChannels.contains(normalize(stream.getUploaderName()));
+        }
+        return true;
+    }
+
+    private static String streamKey(final int serviceId, @Nullable final String url) {
+        return serviceId + "|" + (url == null ? "" : url);
     }
 
     private int recommendationScore(final InfoItem item) {
@@ -281,6 +428,10 @@ public final class HomeFragment extends DefaultKioskFragment {
                 score += 12;
             }
         }
+        final String[] titleTerms = title.split("[^\\p{L}\\p{N}]+");
+        for (final String term : titleTerms) {
+            score += topicAffinity.getOrDefault(term, 0);
+        }
         return score;
     }
 
@@ -291,13 +442,22 @@ public final class HomeFragment extends DefaultKioskFragment {
     private static final class PersonalizationSignals {
         private final Map<String, Integer> channelAffinity;
         private final List<String> searchInterests;
+        private final Map<String, Integer> topicAffinity;
+        private final Set<String> subscriptionChannels;
+        private final Set<String> unfinishedStreams;
 
         private PersonalizationSignals(
                 final Map<String, Integer> channelAffinity,
-                final List<String> searchInterests
+                final List<String> searchInterests,
+                final Map<String, Integer> topicAffinity,
+                final Set<String> subscriptionChannels,
+                final Set<String> unfinishedStreams
         ) {
             this.channelAffinity = channelAffinity;
             this.searchInterests = searchInterests;
+            this.topicAffinity = topicAffinity;
+            this.subscriptionChannels = subscriptionChannels;
+            this.unfinishedStreams = unfinishedStreams;
         }
     }
 }
