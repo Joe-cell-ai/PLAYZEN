@@ -1008,6 +1008,13 @@ public final class VideoDetailFragment
             // call `post()` to be sure `viewPager.getHitRect()`
             // is up to date and not being currently recomputed
             binding.tabLayout.post(() -> {
+                if (binding == null) {
+                    return;
+                }
+                if (isFullscreen() || binding.viewPager.getVisibility() != View.VISIBLE) {
+                    binding.tabLayout.setVisibility(View.GONE);
+                    return;
+                }
                 final var activity = getActivity();
                 if (activity != null) {
                     final Rect pagerHitRect = new Rect();
@@ -1922,12 +1929,10 @@ public final class VideoDetailFragment
 
     @Override
     public void onFullscreenStateChanged(final boolean fullscreen) {
-        setupBrightness();
-        if (!isPlayerAndPlayerServiceAvailable()
-                || player.UIs().get(MainPlayerUi.class).isEmpty()
-                || getRoot().map(View::getParent).isEmpty()) {
+        if (binding == null || !isAdded() || getActivity() == null) {
             return;
         }
+        setupBrightness();
 
         if (fullscreen) {
             hideSystemUiIfNeeded();
