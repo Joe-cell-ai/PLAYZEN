@@ -42,6 +42,9 @@ public final class TextTranslationService {
     /**
      * Returns the saved translation target, or the app language on first use.
      * English is used only when the app language is not supported by this translator.
+     *
+     * @param context context used to access the saved preference
+     * @return the preferred supported translation language code
      */
     public static String getPreferredTargetLanguage(final Context context) {
         final String savedLanguage = PreferenceManager.getDefaultSharedPreferences(context)
