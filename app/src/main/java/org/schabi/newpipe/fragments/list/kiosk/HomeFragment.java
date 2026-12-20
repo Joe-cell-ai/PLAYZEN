@@ -9,7 +9,6 @@ import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.HorizontalScrollView;
-import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -44,11 +43,11 @@ import org.schabi.newpipe.util.ServiceHelper;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.HashSet;
 import java.util.function.Supplier;
 
 /**
@@ -265,6 +264,8 @@ public final class HomeFragment extends DefaultKioskFragment {
                     channelAffinity = signals.channelAffinity;
                     searchInterests = signals.searchInterests;
                     topicAffinity = signals.topicAffinity;
+                    subscriptionChannels = signals.subscriptionChannels;
+                    unfinishedStreams = signals.unfinishedStreams;
                     personalizationReady = true;
                     rankCurrentItems();
                 }, throwable -> {
