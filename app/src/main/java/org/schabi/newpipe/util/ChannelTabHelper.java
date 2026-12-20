@@ -100,9 +100,6 @@ public final class ChannelTabHelper {
 
     @StringRes
     public static int getTranslationKey(final String tab) {
-        if ("home".equalsIgnoreCase(tab)) {
-            return R.string.channel_tab_home;
-        }
         switch (tab) {
             case ChannelTabs.VIDEOS:
                 return R.string.channel_tab_videos;
@@ -144,9 +141,6 @@ public final class ChannelTabHelper {
     public static boolean showChannelTab(final Context context,
                                          final SharedPreferences sharedPreferences,
                                          final String tab) {
-        if ("home".equalsIgnoreCase(tab)) {
-            return true;
-        }
         final int key = ChannelTabHelper.getShowTabKey(tab);
         if (key == -1) {
             return false;
