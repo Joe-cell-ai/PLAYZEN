@@ -242,14 +242,15 @@ public final class HomeFragment extends DefaultKioskFragment {
         }
 
         final Map<String, Integer> topics = new HashMap<>();
+        int topicPosition = 0;
         for (final StreamHistoryEntry entry : recentHistory) {
-            final int recencyWeight = Math.max(1, 12 - Math.min(11, historyPosition / 8));
-            addTopicTerms(topics, entry.getStreamEntity().getTitle(),
-                    recencyWeight + (int) Math.min(8L, entry.getRepeatCount() * 2));
-            historyPosition++;
-            if (topics.size() >= 40) {
+            if (topicPosition >= MAX_HISTORY_SIGNALS) {
                 break;
             }
+            final int recencyWeight = Math.max(1, 12 - Math.min(11, topicPosition / 8));
+            addTopicTerms(topics, entry.getStreamEntity().getTitle(),
+                    recencyWeight + (int) Math.min(8L, entry.getRepeatCount() * 2));
+            topicPosition++;
         }
 
         final List<String> interests = new ArrayList<>();
