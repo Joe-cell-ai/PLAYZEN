@@ -131,7 +131,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Popup menus ("popup" means that they pop up, not that they belong to the popup player)
     //////////////////////////////////////////////////////////////////////////*/
@@ -159,7 +158,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     @Nullable
     private TranscriptPanelController transcriptPanelController;
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Gestures
     //////////////////////////////////////////////////////////////////////////*/
@@ -177,7 +175,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private List<StreamSegment> currentChapters = Collections.emptyList();
     @Nullable
     private StreamSegment lastChapterForHaptic = null;
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor, setup, destroy
@@ -482,7 +479,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Broadcast receiver
     //////////////////////////////////////////////////////////////////////////*/
@@ -499,7 +495,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Thumbnail
@@ -548,7 +543,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected abstract float calculateMaxEndScreenThumbnailHeight(@NonNull Bitmap bitmap);
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Progress loop and updates
@@ -643,7 +637,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         adjustSeekbarPreviewContainer();
     }
-
 
     private void adjustSeekbarPreviewContainer() {
         try {
@@ -745,7 +738,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return result;
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Controls showing / hiding
@@ -862,7 +854,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Playback states
@@ -1006,7 +997,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Repeat, shuffle, mute
     //////////////////////////////////////////////////////////////////////////*/
@@ -1076,7 +1066,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     //endregion
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Other player listeners
     //////////////////////////////////////////////////////////////////////////*/
@@ -1095,7 +1084,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         animate(binding.surfaceForeground, false, DEFAULT_CONTROLS_DURATION);
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Metadata & stream related views
@@ -1177,7 +1165,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         });
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Popup menus ("popup" means that they pop up, not that they belong to the popup player)
@@ -1472,7 +1459,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Captions (text tracks)
     //////////////////////////////////////////////////////////////////////////*/
@@ -1553,7 +1539,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      */
     protected abstract void setupSubtitleView(float captionScale);
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Click listeners
@@ -1912,7 +1897,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
-
     /*//////////////////////////////////////////////////////////////////////////
     // Video size
     //////////////////////////////////////////////////////////////////////////*/
@@ -1938,7 +1922,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.surfaceView.setAspectRatio(((float) videoSize.width) / videoSize.height);
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // SurfaceHolderCallback helpers
@@ -1985,7 +1968,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         surfaceIsSetup = false;
     }
     //endregion
-
 
     /*//////////////////////////////////////////////////////////////////////////
     // Getters
