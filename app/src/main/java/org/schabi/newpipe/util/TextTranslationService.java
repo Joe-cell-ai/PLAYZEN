@@ -40,6 +40,12 @@ public final class TextTranslationService {
         final StringBuilder translated = new StringBuilder();
         int offset = 0;
         while (offset < sourceText.length()) {
+            if (Character.isWhitespace(sourceText.charAt(offset))) {
+                translated.append(sourceText.charAt(offset));
+                offset++;
+                continue;
+            }
+
             int end = Math.min(offset + MAX_QUERY_LENGTH, sourceText.length());
             if (end < sourceText.length()) {
                 final int boundary = sourceText.lastIndexOf(' ', end);
@@ -47,18 +53,12 @@ public final class TextTranslationService {
                     end = boundary;
                 }
             }
+
             final String chunk = sourceText.substring(offset, end).trim();
             if (!chunk.isEmpty()) {
-                if (translated.length() > 0) {
-                    translated.append(' ');
-                }
                 translated.append(translateChunk(chunk, sourceLanguage, targetLanguage));
             }
             offset = end;
-            while (offset < sourceText.length()
-                    && Character.isWhitespace(sourceText.charAt(offset))) {
-                offset++;
-            }
         }
         return translated.toString();
     }
@@ -66,7 +66,10 @@ public final class TextTranslationService {
     private static String translateChunk(final String text, final String sourceLanguage,
                                           final String targetLanguage) throws Exception {
         final String query = URLEncoder.encode(text, StandardCharsets.UTF_8.name());
-        final String pair = URLEncoder.encode(sourceLanguage + "|" + targetLanguage,
+        final String normalizedSource = sourceLanguage == null || sourceLanguage.isBlank()
+                || "auto".equalsIgnoreCase(sourceLanguage)
+                ? "autodetect" : sourceLanguage;
+        final String pair = URLEncoder.encode(normalizedSource + "|" + targetLanguage,
                 StandardCharsets.UTF_8.name());
         final Request request = new Request.Builder()
                 .url("https://api.mymemory.translated.net/get?q=" + query + "&langpair=" + pair)
@@ -77,6 +80,9 @@ public final class TextTranslationService {
                 throw new IOException("Translation HTTP " + response.code());
             }
             final JSONObject json = new JSONObject(response.body().string());
+            if (json.optInt("responseStatus", 200) != 200) {
+                throw new IOException("Translation service rejected the request");
+            }
             final String result = json.getJSONObject("responseData").getString("translatedText");
             return Html.fromHtml(result).toString();
         }
