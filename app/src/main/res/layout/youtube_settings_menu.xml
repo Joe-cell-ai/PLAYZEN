@@ -116,33 +116,6 @@
     </LinearLayout>
 
     <LinearLayout
-        android:id="@+id/menu_screen_fit"
-        android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:background="?attr/selectableItemBackground"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingStart="16dp"
-        android:paddingEnd="16dp">
-
-        <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="@string/player_settings_screen_fit"
-            android:textColor="#FFFFFF"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/screen_fit_value"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/resize_fit"
-            android:textColor="#AAAAAA"
-            android:textSize="14sp" />
-    </LinearLayout>
-
-    <LinearLayout
         android:id="@+id/menu_repeat"
         android:layout_width="match_parent"
         android:layout_height="48dp"
