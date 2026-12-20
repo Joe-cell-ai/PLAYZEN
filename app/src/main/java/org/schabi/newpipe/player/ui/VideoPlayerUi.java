@@ -1891,7 +1891,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             window.setAttributes(attributes);
         }
         isSomePopupMenuVisible = true;
-        if (!showPlayerDialogSafely(dialog, binding.moreOptionsButton)) {
+        if (!showPlayerDialogSafely(dialog)) {
             if (qualityDialog == dialog) {
                 qualityDialog = null;
             }
