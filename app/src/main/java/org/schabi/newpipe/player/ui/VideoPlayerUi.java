@@ -1731,11 +1731,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      */
     private boolean showPlayerDialogSafely(@NonNull final Dialog dialog,
                                            @NonNull final View anchor) {
-        if (isDestroyed || !ViewCompat.isAttachedToWindow(anchor)
-                || anchor.getWindowToken() == null) {
+        if (isDestroyed) {
+            Log.w(TAG, "Skip showing player dialog because the player UI is destroyed");
             return false;
         }
 
+        // Do not reject a valid dialog solely because the anchor view reports a transient
+        // detached state during fullscreen/player-window transitions. Dialog.show() performs
+        // the authoritative window-token validation; BadTokenException is handled below.
         Context currentContext = anchor.getContext();
         while (currentContext instanceof ContextWrapper) {
             if (currentContext instanceof Activity) {
