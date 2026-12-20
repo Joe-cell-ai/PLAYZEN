@@ -58,6 +58,7 @@ public final class HomeFragment extends DefaultKioskFragment {
     private final CompositeDisposable personalizationDisposables = new CompositeDisposable();
     private Map<String, Integer> channelAffinity = Collections.emptyMap();
     private List<String> searchInterests = Collections.emptyList();
+    private Map<String, Integer> topicAffinity = Collections.emptyMap();
     private boolean personalizationReady;
 
     @Override
@@ -199,6 +200,7 @@ public final class HomeFragment extends DefaultKioskFragment {
                 .subscribe(signals -> {
                     channelAffinity = signals.channelAffinity;
                     searchInterests = signals.searchInterests;
+                    topicAffinity = signals.topicAffinity;
                     personalizationReady = true;
                     rankCurrentItems();
                 }, throwable -> {
@@ -239,6 +241,18 @@ public final class HomeFragment extends DefaultKioskFragment {
             }
         }
 
+        final Map<String, Integer> topics = new HashMap<>();
+        int topicPosition = 0;
+        for (final StreamHistoryEntry entry : recentHistory) {
+            if (topicPosition >= MAX_HISTORY_SIGNALS) {
+                break;
+            }
+            final int recencyWeight = Math.max(1, 12 - Math.min(11, topicPosition / 8));
+            addTopicTerms(topics, entry.getStreamEntity().getTitle(),
+                    recencyWeight + (int) Math.min(8L, entry.getRepeatCount() * 2));
+            topicPosition++;
+        }
+
         final List<String> interests = new ArrayList<>();
         for (final String search : searches) {
             final String term = normalize(search);
@@ -250,7 +264,30 @@ public final class HomeFragment extends DefaultKioskFragment {
             }
         }
 
-        return new PersonalizationSignals(affinity, interests);
+        for (final String search : searches) {
+            addTopicTerms(topics, search, 8);
+        }
+
+        return new PersonalizationSignals(affinity, interests, topics);
+    }
+
+    private static void addTopicTerms(final Map<String, Integer> topics,
+                                      @Nullable final String text,
+                                      final int weight) {
+        if (text == null || text.isEmpty()) {
+            return;
+        }
+        final String[] words = normalize(text).split("[^\\p{L}\\p{N}]+");
+        for (final String word : words) {
+            if (word.length() >= 3 && !isCommonWord(word)) {
+                topics.merge(word, weight, Integer::sum);
+            }
+        }
+    }
+
+    private static boolean isCommonWord(final String word) {
+        return "|the|and|for|with|from|this|that|you|your|are|was|how|what|why|new|video|official|episode|full|part|"
+                .contains("|" + word + "|");
     }
 
     private void rankCurrentItems() {
@@ -281,6 +318,10 @@ public final class HomeFragment extends DefaultKioskFragment {
                 score += 12;
             }
         }
+        final String[] titleTerms = title.split("[^\\p{L}\\p{N}]+");
+        for (final String term : titleTerms) {
+            score += topicAffinity.getOrDefault(term, 0);
+        }
         return score;
     }
 
@@ -291,13 +332,16 @@ public final class HomeFragment extends DefaultKioskFragment {
     private static final class PersonalizationSignals {
         private final Map<String, Integer> channelAffinity;
         private final List<String> searchInterests;
+        private final Map<String, Integer> topicAffinity;
 
         private PersonalizationSignals(
                 final Map<String, Integer> channelAffinity,
-                final List<String> searchInterests
+                final List<String> searchInterests,
+                final Map<String, Integer> topicAffinity
         ) {
             this.channelAffinity = channelAffinity;
             this.searchInterests = searchInterests;
+            this.topicAffinity = topicAffinity;
         }
     }
 }
