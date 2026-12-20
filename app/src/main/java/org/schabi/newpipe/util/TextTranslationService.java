@@ -3,6 +3,8 @@ package org.schabi.newpipe.util;
 import android.content.Context;
 import android.text.Html;
 
+import androidx.preference.PreferenceManager;
+
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -14,8 +16,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
-
-import androidx.preference.PreferenceManager;
 
 public final class TextTranslationService {
     public static final String[] LANGUAGE_NAMES = {
