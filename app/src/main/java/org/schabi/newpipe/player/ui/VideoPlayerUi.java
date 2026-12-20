@@ -1618,12 +1618,39 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return false;
     }
 
+    @Nullable
+    private Context resolvePlayerDialogContext() {
+        final Optional<MainPlayerUi> mainPlayerUi = player.UIs().get(MainPlayerUi.class);
+        if (mainPlayerUi.isPresent()) {
+            return mainPlayerUi.get().getParentActivity()
+                    .map(activity -> (Context) activity)
+                    .orElse(null);
+        }
+
+        Context currentContext = binding.moreOptionsButton.getContext();
+        while (currentContext instanceof ContextWrapper) {
+            if (currentContext instanceof Activity) {
+                return currentContext;
+            }
+            final Context baseContext = ((ContextWrapper) currentContext).getBaseContext();
+            if (baseContext == currentContext) {
+                break;
+            }
+            currentContext = baseContext;
+        }
+        return null;
+    }
+
     private void onMoreOptionsClicked() {
         if (DEBUG) {
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
 
-        final Context dialogContext = binding.moreOptionsButton.getContext();
+        final Context dialogContext = resolvePlayerDialogContext();
+        if (dialogContext == null) {
+            Log.w(TAG, "Cannot show player settings without an attached Activity");
+            return;
+        }
         final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
         dialog.setContentView(R.layout.youtube_settings_menu);
         dialog.setCanceledOnTouchOutside(true);
@@ -1688,7 +1715,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
 
         isSomePopupMenuVisible = true;
-        if (!showPlayerDialogSafely(dialog, binding.moreOptionsButton)) {
+        if (!showPlayerDialogSafely(dialog)) {
             if (settingsDialog == dialog) {
                 settingsDialog = null;
             }
@@ -1699,31 +1726,27 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
 
     /**
-     * Shows a player dialog only while its anchor is attached to a live window.
-     * The attachment check avoids using an Activity window token after the player UI has detached;
-     * the exception guard covers the race where the Activity is destroyed after the check.
+     * Shows a player dialog only while its Activity context is still valid.
+     * The exception guard covers the race where the Activity is destroyed after the check.
      *
      * @param dialog dialog to show
-     * @param anchor attached player view used to validate the window
      * @return whether the dialog was shown successfully
      */
-    private boolean showPlayerDialogSafely(@NonNull final Dialog dialog,
-                                           @NonNull final View anchor) {
+    private boolean showPlayerDialogSafely(@NonNull final Dialog dialog) {
         if (isDestroyed) {
             Log.w(TAG, "Skip showing player dialog because the player UI is destroyed");
             return false;
         }
 
-        // Do not reject a valid dialog solely because the anchor view reports a transient
-        // detached state during fullscreen/player-window transitions. Dialog.show() performs
-        // the authoritative window-token validation; BadTokenException is handled below.
-        Context currentContext = anchor.getContext();
+        Context currentContext = dialog.getContext();
+        boolean hasActivityContext = false;
         while (currentContext instanceof ContextWrapper) {
             if (currentContext instanceof Activity) {
                 final Activity activity = (Activity) currentContext;
                 if (activity.isFinishing() || activity.isDestroyed()) {
                     return false;
                 }
+                hasActivityContext = true;
                 break;
             }
             final Context baseContext = ((ContextWrapper) currentContext).getBaseContext();
@@ -1731,6 +1754,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 break;
             }
             currentContext = baseContext;
+        }
+        if (!hasActivityContext) {
+            Log.w(TAG, "Cannot show player dialog because its context is not an Activity");
+            return false;
         }
 
         try {
@@ -1796,12 +1823,16 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 .flatMap(MediaItemTag::getMaybeQuality)
                 .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
                 .orElse(-1);
-        final Context dialogContext = binding.moreOptionsButton.getContext();
+        final Context dialogContext = resolvePlayerDialogContext();
+        if (dialogContext == null) {
+            Log.w(TAG, "Cannot show quality selection without an attached Activity");
+            return;
+        }
         final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
         qualityDialog = dialog;
         dialog.setContentView(R.layout.youtube_quality_menu);
         final LinearLayout options = dialog.findViewById(R.id.quality_options_container);
-        final float density = context.getResources().getDisplayMetrics().density;
+        final float density = dialogContext.getResources().getDisplayMetrics().density;
         final int rowHeight = (int) (48 * density + 0.5f);
         final int horizontalPadding = (int) (16 * density + 0.5f);
         final int checkWidth = (int) (24 * density + 0.5f);
@@ -1811,14 +1842,14 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             final int streamIndex = i;
             final VideoStream stream = availableStreams.get(i);
             final boolean selected = i == selectedStreamIndex;
-            final LinearLayout row = new LinearLayout(context);
+            final LinearLayout row = new LinearLayout(dialogContext);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
             row.setMinimumHeight(rowHeight);
             row.setPadding(horizontalPadding, 0, horizontalPadding, 0);
             row.setBackgroundResource(android.R.drawable.list_selector_background);
 
-            final TextView checkmark = new TextView(context);
+            final TextView checkmark = new TextView(dialogContext);
             checkmark.setText(selected ? "✓" : "");
             checkmark.setTextColor(Color.WHITE);
             checkmark.setTextSize(18);
@@ -1864,7 +1895,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             attributes.width = (int) (280 * density + 0.5f);
             attributes.height = Math.min(
                     (int) ((availableStreams.size() * 48 + 64) * density + 0.5f),
-                    context.getResources().getDisplayMetrics().heightPixels * 3 / 4);
+                    dialogContext.getResources().getDisplayMetrics().heightPixels * 3 / 4);
             attributes.dimAmount = 0.5f;
             window.setAttributes(attributes);
         }
