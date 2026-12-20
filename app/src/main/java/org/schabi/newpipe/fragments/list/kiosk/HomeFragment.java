@@ -374,8 +374,8 @@ public final class HomeFragment extends DefaultKioskFragment {
     }
 
     private static boolean isCommonWord(final String word) {
-        return "|the|and|for|with|from|this|that|you|your|are|was|how|what|why|new|video|official|"
-                + "episode|full|part|".contains("|" + word + "|");
+        return ("|the|and|for|with|from|this|that|you|your|are|was|how|what|why|new|video|official|"
+                + "episode|full|part|").contains("|" + word + "|");
     }
 
     private void rankCurrentItems() {
