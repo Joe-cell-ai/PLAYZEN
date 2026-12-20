@@ -104,8 +104,14 @@ final class TranscriptPanelController {
     private void chooseTargetLanguage(final SubtitlesStream source) {
         new AlertDialog.Builder(context)
                 .setTitle(R.string.transcript_translate_to)
-                .setItems(TARGET_LABELS, (d, which) ->
-                        loadAndShow(source, TARGET_CODES[which], TARGET_LABELS[which]))
+                .setSingleChoiceItems(TARGET_LABELS,
+                        TextTranslationService.getPreferredTargetLanguageIndex(context),
+                        (dialog, which) -> {
+                            final String targetCode = TARGET_CODES[which];
+                            TextTranslationService.setPreferredTargetLanguage(context, targetCode);
+                            dialog.dismiss();
+                            loadAndShow(source, targetCode, TARGET_LABELS[which]);
+                        })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();
     }
