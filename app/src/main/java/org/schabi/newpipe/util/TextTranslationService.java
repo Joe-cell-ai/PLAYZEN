@@ -1,5 +1,6 @@
 package org.schabi.newpipe.util;
 
+import android.content.Context;
 import android.text.Html;
 
 import okhttp3.OkHttpClient;
@@ -11,7 +12,10 @@ import org.json.JSONObject;
 import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+
+import androidx.preference.PreferenceManager;
 
 public final class TextTranslationService {
     public static final String[] LANGUAGE_NAMES = {
@@ -30,7 +34,77 @@ public final class TextTranslationService {
             .callTimeout(45, TimeUnit.SECONDS)
             .build();
 
+    private static final String PREFERRED_TARGET_LANGUAGE_KEY =
+            "text_translation_target_language";
+
     private TextTranslationService() { }
+
+    /**
+     * Returns the saved translation target, or the app language on first use.
+     * English is used only when the app language is not supported by this translator.
+     */
+    public static String getPreferredTargetLanguage(final Context context) {
+        final String savedLanguage = PreferenceManager.getDefaultSharedPreferences(context)
+                .getString(PREFERRED_TARGET_LANGUAGE_KEY, null);
+        if (isSupportedLanguage(savedLanguage)) {
+            return savedLanguage;
+        }
+
+        final Locale appLocale = Localization.getAppLocale();
+        final String languageTag = appLocale.toLanguageTag();
+        for (final String languageCode : LANGUAGE_CODES) {
+            if (languageCode.equalsIgnoreCase(languageTag)) {
+                return languageCode;
+            }
+        }
+        for (final String languageCode : LANGUAGE_CODES) {
+            final String baseLanguage = languageCode.split("-")[0];
+            if (baseLanguage.equalsIgnoreCase(appLocale.getLanguage())) {
+                return languageCode;
+            }
+        }
+        return "en";
+    }
+
+    public static int getPreferredTargetLanguageIndex(final Context context) {
+        final String preferredLanguage = getPreferredTargetLanguage(context);
+        for (int i = 0; i < LANGUAGE_CODES.length; i++) {
+            if (LANGUAGE_CODES[i].equalsIgnoreCase(preferredLanguage)) {
+                return i;
+            }
+        }
+        return 0;
+    }
+
+    public static String getLanguageName(final String languageCode) {
+        for (int i = 0; i < LANGUAGE_CODES.length; i++) {
+            if (LANGUAGE_CODES[i].equalsIgnoreCase(languageCode)) {
+                return LANGUAGE_NAMES[i];
+            }
+        }
+        return languageCode;
+    }
+
+    public static void setPreferredTargetLanguage(final Context context,
+                                                  final String languageCode) {
+        if (isSupportedLanguage(languageCode)) {
+            PreferenceManager.getDefaultSharedPreferences(context).edit()
+                    .putString(PREFERRED_TARGET_LANGUAGE_KEY, languageCode)
+                    .apply();
+        }
+    }
+
+    private static boolean isSupportedLanguage(final String languageCode) {
+        if (languageCode == null) {
+            return false;
+        }
+        for (final String supportedCode : LANGUAGE_CODES) {
+            if (supportedCode.equalsIgnoreCase(languageCode)) {
+                return true;
+            }
+        }
+        return false;
+    }
 
     public static String translate(final String sourceText, final String sourceLanguage,
                                    final String targetLanguage) throws Exception {
