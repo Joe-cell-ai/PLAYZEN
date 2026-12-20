@@ -106,10 +106,10 @@ final class TranscriptPanelController {
                 .setTitle(R.string.transcript_translate_to)
                 .setSingleChoiceItems(TARGET_LABELS,
                         TextTranslationService.getPreferredTargetLanguageIndex(context),
-                        (dialog, which) -> {
+                        (languageDialog, which) -> {
                             final String targetCode = TARGET_CODES[which];
                             TextTranslationService.setPreferredTargetLanguage(context, targetCode);
-                            dialog.dismiss();
+                            languageDialog.dismiss();
                             loadAndShow(source, targetCode, TARGET_LABELS[which]);
                         })
                 .setNegativeButton(android.R.string.cancel, null)
