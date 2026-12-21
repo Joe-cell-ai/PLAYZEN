@@ -1377,15 +1377,10 @@ public final class VideoDetailFragment
         requireView().getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
 
         if (isFullscreen()) {
-            final int height = (DeviceUtils.isInMultiWindow(activity)
-                    ? requireView()
-                    : activity.getWindow().getDecorView()).getHeight();
-            // Height is zero when the view is not yet displayed like after orientation change
-            if (height != 0) {
-                setHeightThumbnail(height, metrics);
-            } else {
-                requireView().getViewTreeObserver().addOnPreDrawListener(preDrawListener);
-            }
+            // Always measure fullscreen after the orientation/window-inset layout pass.
+            // A non-zero decor height here may still be the old portrait height, which
+            // leaves the video constrained to the detail-screen thumbnail dimensions.
+            requireView().getViewTreeObserver().addOnPreDrawListener(preDrawListener);
         } else {
             final int height = (int) (isPortrait
                     ? metrics.widthPixels / (16.0f / 9.0f)
@@ -1952,12 +1947,9 @@ public final class VideoDetailFragment
             binding.viewPager.setVisibility(View.GONE);
             binding.tabLayout.setVisibility(View.GONE);
 
-            final int fullHeight = (DeviceUtils.isInMultiWindow(activity)
-                    ? requireView()
-                    : activity.getWindow().getDecorView()).getHeight();
-            if (fullHeight > 0) {
-                setHeightThumbnail(fullHeight, getResources().getDisplayMetrics());
-            }
+            // The decor height can still belong to the previous orientation here.
+            // setHeightThumbnail() measures the fullscreen viewport on the next pre-draw,
+            // after Android has completed the landscape layout pass.
         } else {
             showSystemUi();
 
