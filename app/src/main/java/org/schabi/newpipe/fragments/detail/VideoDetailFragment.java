@@ -1942,14 +1942,13 @@ public final class VideoDetailFragment
     }
 
     @Override
-public void onFullscreenStateChanged(final boolean fullscreen) {
+    public void onFullscreenStateChanged(final boolean fullscreen) {
         if (binding == null || !isAdded() || getActivity() == null) {
             return;
         }
         setupBrightness();
         if (fullscreen) {
             hideSystemUiIfNeeded();
-            binding.overlayPlayPauseButton.requestFocus();
             if (!fullscreenDetailLayoutHidden) {
                 detailContentRootVisibility = binding.detailContentRootLayout.getVisibility();
                 viewPagerVisibility = binding.viewPager.getVisibility();
@@ -1968,20 +1967,23 @@ public void onFullscreenStateChanged(final boolean fullscreen) {
                     currentInfo != null ? View.VISIBLE : viewPagerVisibility);
             binding.tabLayout.setVisibility(tabLayoutVisibility);
             updateTabLayoutVisibility();
-            binding.getRoot().post(() -> {
-                if (binding != null && isAdded()) {
-                    setHeightThumbnail();
-                }
-            });
         }
         if (binding.relatedItemsLayout != null) {
             binding.relatedItemsLayout.setVisibility(
                     showRelatedItems && !fullscreen ? View.VISIBLE : View.GONE);
         }
-        scrollToTop();
-        tryAddVideoPlayerView();
+        // Wait for rotation and layout measurement before resizing the video surface.
+        binding.getRoot().post(() -> {
+            if (binding == null || !isAdded()) {
+                return;
+            }
+            setHeightThumbnail();
+            tryAddVideoPlayerView();
+            if (!fullscreen) {
+                updateTabLayoutVisibility();
+            }
+        });
     }
-
     @Override
     public void onScreenRotationButtonClicked() {
         // On Android TV screen rotation is not supported
