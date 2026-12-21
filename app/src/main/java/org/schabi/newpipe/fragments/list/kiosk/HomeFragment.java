@@ -8,14 +8,17 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Bundle;
 import android.view.View;
+import android.graphics.drawable.GradientDrawable;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+
+import androidx.appcompat.widget.AppCompatTextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.preference.PreferenceManager;
-
-import com.google.android.material.chip.Chip;
-import com.google.android.material.chip.ChipGroup;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
@@ -188,17 +191,18 @@ public final class HomeFragment extends DefaultKioskFragment {
     @Override
     protected Supplier<View> getListHeaderSupplier() {
         return () -> {
-            final HorizontalScrollView scrollView = new HorizontalScrollView(requireContext());
+            final HorizontalScrollView scrollView =
+                    new HorizontalScrollView(requireContext());
             scrollView.setHorizontalScrollBarEnabled(false);
-            final ChipGroup chipGroup = new ChipGroup(requireContext());
-            chipGroup.setSingleSelection(true);
-            chipGroup.setSelectionRequired(true);
-            chipGroup.setPadding(dp(12), dp(8), dp(12), dp(8));
-            addSectionChip(chipGroup, R.string.home_section_for_you, SECTION_FOR_YOU);
-            addSectionChip(chipGroup, R.string.home_section_continue_watching, SECTION_CONTINUE);
-            addSectionChip(chipGroup, R.string.home_section_subscriptions, SECTION_SUBSCRIPTIONS);
-            addSectionChip(chipGroup, R.string.home_section_trending, SECTION_TRENDING);
-            scrollView.addView(chipGroup);
+            final LinearLayout sectionRow = new LinearLayout(requireContext());
+            sectionRow.setOrientation(LinearLayout.HORIZONTAL);
+            sectionRow.setGravity(Gravity.CENTER_VERTICAL);
+            sectionRow.setPadding(dp(12), dp(8), dp(12), dp(8));
+            addSectionChip(sectionRow, R.string.home_section_for_you, SECTION_FOR_YOU);
+            addSectionChip(sectionRow, R.string.home_section_continue_watching, SECTION_CONTINUE);
+            addSectionChip(sectionRow, R.string.home_section_subscriptions, SECTION_SUBSCRIPTIONS);
+            addSectionChip(sectionRow, R.string.home_section_trending, SECTION_TRENDING);
+            scrollView.addView(sectionRow);
             return scrollView;
         };
     }
@@ -207,19 +211,67 @@ public final class HomeFragment extends DefaultKioskFragment {
         return (int) (value * getResources().getDisplayMetrics().density + 0.5f);
     }
 
-    private void addSectionChip(final ChipGroup group, final int labelId,
+    private void addSectionChip(final LinearLayout group, final int labelId,
                                 final String section) {
-        final Chip chip = new Chip(requireContext());
+        final AppCompatTextView chip = new AppCompatTextView(requireContext());
         chip.setText(labelId);
-        chip.setCheckable(true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setTextSize(14);
+        chip.setPadding(dp(14), dp(8), dp(14), dp(8));
         chip.setClickable(true);
-        chip.setTag(section);
-        chip.setChecked(selectedSection.equals(section));
+        chip.setFocusable(true);
+        chip.setContentDescription(getString(labelId));
+        updateSectionChipStyle(chip, selectedSection.equals(section));
         chip.setOnClickListener(view -> {
             selectedSection = section;
+            for (int index = 0; index < group.getChildCount(); index++) {
+                final View child = group.getChildAt(index);
+                updateSectionChipStyle(child,
+                        section.equals(child.getTag()));
+            }
             rankCurrentItems();
         });
-        group.addView(chip);
+        chip.setTag(section);
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMarginEnd(dp(8));
+        group.addView(chip, params);
+    }
+
+    private void updateSectionChipStyle(@NonNull final View view,
+                                        final boolean selected) {
+        final TypedValue accentValue = new TypedValue();
+        final int accentColor = requireContext().getTheme().resolveAttribute(
+                androidx.appcompat.R.attr.colorAccent, accentValue, true)
+                ? (accentValue.resourceId != 0
+                ? androidx.core.content.ContextCompat.getColor(requireContext(),
+                accentValue.resourceId) : accentValue.data)
+                : 0xffe50914;
+        final GradientDrawable background = new GradientDrawable();
+        background.setShape(GradientDrawable.RECTANGLE);
+        background.setCornerRadius(dp(24));
+        background.setColor(selected ? accentColor : 0x00000000);
+        background.setStroke(dp(1), accentColor);
+        view.setBackground(background);
+        if (view instanceof AppCompatTextView) {
+            ((AppCompatTextView) view).setTextColor(selected
+                    ? android.graphics.Color.WHITE : resolvePrimaryTextColor());
+        }
+        view.setSelected(selected);
+    }
+
+    private int resolvePrimaryTextColor() {
+        final TypedValue textColor = new TypedValue();
+        if (requireContext().getTheme().resolveAttribute(
+                android.R.attr.textColorPrimary, textColor, true)) {
+            if (textColor.resourceId != 0) {
+                return androidx.core.content.ContextCompat.getColor(
+                        requireContext(), textColor.resourceId);
+            }
+            return textColor.data;
+        }
+        return android.graphics.Color.WHITE;
     }
 
     private void loadPersonalizationSignals() {
