@@ -1,4 +1,5 @@
 package org.schabi.newpipe.player.ui;
+
 import static com.google.android.exoplayer2.Player.REPEAT_MODE_ALL;
 import static com.google.android.exoplayer2.Player.REPEAT_MODE_ONE;
 import static org.schabi.newpipe.MainActivity.DEBUG;
@@ -14,10 +15,7 @@ import static org.schabi.newpipe.player.helper.PlayerHelper.formatSpeed;
 import static org.schabi.newpipe.player.helper.PlayerHelper.getTimeString;
 import static org.schabi.newpipe.player.helper.PlayerHelper.nextResizeModeAndSaveToPrefs;
 import static org.schabi.newpipe.player.helper.PlayerHelper.retrieveSeekDurationFromPreferences;
-import android.app.Activity;
-import android.app.Dialog;
-import android.content.Context;
-import android.content.ContextWrapper;
+
 import android.content.Intent;
 import android.content.res.Resources;
 import android.graphics.Bitmap;
@@ -35,11 +33,10 @@ import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
-import android.view.WindowManager;
 import android.widget.LinearLayout;
 import android.widget.RelativeLayout;
 import android.widget.SeekBar;
-import android.widget.TextView;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -51,6 +48,7 @@ import androidx.core.graphics.Insets;
 import androidx.core.math.MathUtils;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
+
 import com.google.android.exoplayer2.C;
 import com.google.android.exoplayer2.ExoPlayer;
 import com.google.android.exoplayer2.Format;
@@ -61,6 +59,7 @@ import com.google.android.exoplayer2.text.Cue;
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.CaptionStyleCompat;
 import com.google.android.exoplayer2.video.VideoSize;
+
 import org.schabi.newpipe.App;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.databinding.PlayerBinding;
@@ -88,24 +87,25 @@ import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.external_communication.KoreUtils;
 import org.schabi.newpipe.util.external_communication.ShareUtils;
 import org.schabi.newpipe.views.player.PlayerFastSeekOverlay;
+
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.stream.Collectors;
+
 public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBarChangeListener,
         PopupMenu.OnMenuItemClickListener, PopupMenu.OnDismissListener {
     private static final String TAG = VideoPlayerUi.class.getSimpleName();
+
     // time constants
     public static final long DEFAULT_CONTROLS_DURATION = 300; // 300 millis
     public static final long DEFAULT_CONTROLS_HIDE_TIME = 2000;  // 2 Seconds
     public static final long DPAD_CONTROLS_HIDE_TIME = 7000;  // 7 Seconds
     public static final int SEEK_OVERLAY_DURATION = 450; // 450 millis
+
     // other constants (TODO remove playback speeds and use normal menu for popup, too)
-    private static final float[] PLAYBACK_SPEEDS = {
-            0.25f, 0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f,
-            2.0f, 2.5f, 3.0f, 3.5f, 4.0f
-    };
+    private static final float[] PLAYBACK_SPEEDS = {0.5f, 0.75f, 1.0f, 1.25f, 1.5f, 1.75f, 2.0f};
 
     private enum PlayButtonAction {
         PLAY, PAUSE, REPLAY
@@ -117,10 +117,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected PlayerBinding binding;
     private final Handler controlsVisibilityHandler = new Handler(Looper.getMainLooper());
-    private boolean isDestroyed;
     @Nullable
     private SurfaceHolderCallback surfaceHolderCallback;
     boolean surfaceIsSetup = false;
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Popup menus ("popup" means that they pop up, not that they belong to the popup player)
@@ -130,23 +130,13 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private static final int POPUP_MENU_ID_AUDIO_TRACK = 70;
     private static final int POPUP_MENU_ID_PLAYBACK_SPEED = 79;
     private static final int POPUP_MENU_ID_CAPTION = 89;
-    private static final int POPUP_MENU_ID_SETTINGS_SPEED = 101;
-    private static final int POPUP_MENU_ID_SETTINGS_QUALITY = 102;
-    private static final int POPUP_MENU_ID_SETTINGS_AUDIO = 103;
-    private static final int POPUP_MENU_ID_SETTINGS_CAPTIONS = 104;
-    private static final int POPUP_MENU_ID_SETTINGS_REPEAT = 106;
 
     protected boolean isSomePopupMenuVisible = false;
     private PopupMenu qualityPopupMenu;
     private PopupMenu audioTrackPopupMenu;
     protected PopupMenu playbackSpeedPopupMenu;
     private PopupMenu captionPopupMenu;
-    @Nullable
-    private Dialog settingsDialog;
-    @Nullable
-    private Dialog qualityDialog;
-    @Nullable
-    private TranscriptPanelController transcriptPanelController;
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Gestures
@@ -165,6 +155,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     private List<StreamSegment> currentChapters = Collections.emptyList();
     @Nullable
     private StreamSegment lastChapterForHaptic = null;
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Constructor, setup, destroy
@@ -202,7 +193,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         audioTrackPopupMenu = new PopupMenu(themeWrapper, binding.audioTrackTextView);
         playbackSpeedPopupMenu = new PopupMenu(context, binding.playbackSpeed);
         captionPopupMenu = new PopupMenu(themeWrapper, binding.captionTextView);
-        transcriptPanelController = new TranscriptPanelController(context, player);
 
         binding.progressBarLoadingPanel.getIndeterminateDrawable()
                 .setColorFilter(new PorterDuffColorFilter(Color.WHITE, PorterDuff.Mode.MULTIPLY));
@@ -434,18 +424,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     @Override
     public void destroy() {
-        isDestroyed = true;
-        controlsVisibilityHandler.removeCallbacksAndMessages(null);
-        dismissSettingsDialog();
-        dismissQualityDialog();
         super.destroy();
         binding.endScreen.setImageDrawable(null);
         deinitPlayerSeekOverlay();
         deinitListeners();
-        if (transcriptPanelController != null) {
-            transcriptPanelController.close();
-            transcriptPanelController = null;
-        }
     }
 
     protected void setupElementsVisibility() {
@@ -469,6 +451,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
+
     /*//////////////////////////////////////////////////////////////////////////
     // Broadcast receiver
     //////////////////////////////////////////////////////////////////////////*/
@@ -485,6 +468,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Thumbnail
@@ -533,6 +517,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     protected abstract float calculateMaxEndScreenThumbnailHeight(@NonNull Bitmap bitmap);
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Progress loop and updates
@@ -627,6 +612,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
         adjustSeekbarPreviewContainer();
     }
+
 
     private void adjustSeekbarPreviewContainer() {
         try {
@@ -728,6 +714,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return result;
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Controls showing / hiding
@@ -844,6 +831,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         }
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Playback states
@@ -987,6 +975,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
+
     /*//////////////////////////////////////////////////////////////////////////
     // Repeat, shuffle, mute
     //////////////////////////////////////////////////////////////////////////*/
@@ -1056,6 +1045,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
     //endregion
 
+
     /*//////////////////////////////////////////////////////////////////////////
     // Other player listeners
     //////////////////////////////////////////////////////////////////////////*/
@@ -1074,6 +1064,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         animate(binding.surfaceForeground, false, DEFAULT_CONTROLS_DURATION);
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Metadata & stream related views
@@ -1156,6 +1147,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
+
     /*//////////////////////////////////////////////////////////////////////////
     // Popup menus ("popup" means that they pop up, not that they belong to the popup player)
     //////////////////////////////////////////////////////////////////////////*/
@@ -1175,17 +1167,10 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             return;
         }
 
-        final int selectedStreamIndex = Optional.ofNullable(player.getCurrentMetadata())
-                .flatMap(MediaItemTag::getMaybeQuality)
-                .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
-                .orElse(-1);
-        qualityPopupMenu.getMenu().setGroupCheckable(POPUP_MENU_ID_QUALITY, true, true);
         for (int i = 0; i < availableStreams.size(); i++) {
             final VideoStream videoStream = availableStreams.get(i);
-            final MenuItem item = qualityPopupMenu.getMenu().add(
-                    POPUP_MENU_ID_QUALITY, i, Menu.NONE, videoStream.getResolution());
-            item.setCheckable(true);
-            item.setChecked(i == selectedStreamIndex);
+            qualityPopupMenu.getMenu().add(POPUP_MENU_ID_QUALITY, i, Menu.NONE, MediaFormat
+                    .getNameById(videoStream.getFormatId()) + " " + videoStream.getResolution());
         }
         qualityPopupMenu.setOnMenuItemClickListener(this);
         qualityPopupMenu.setOnDismissListener(this);
@@ -1287,20 +1272,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 return true;
             });
         }
-        captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION, 1001, Menu.NONE,
-                R.string.transcript_title).setOnMenuItemClickListener(item -> {
-                    if (transcriptPanelController != null) {
-                        transcriptPanelController.showTranscript();
-                    }
-                    return true;
-                });
-        captionPopupMenu.getMenu().add(POPUP_MENU_ID_CAPTION, 1002, Menu.NONE,
-                R.string.transcript_translate).setOnMenuItemClickListener(item -> {
-                    if (transcriptPanelController != null) {
-                        transcriptPanelController.translateTranscript();
-                    }
-                    return true;
-                });
         captionPopupMenu.setOnDismissListener(this);
 
         // apply caption language from previous user preference
@@ -1449,6 +1420,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
     }
     //endregion
 
+
     /*//////////////////////////////////////////////////////////////////////////
     // Captions (text tracks)
     //////////////////////////////////////////////////////////////////////////*/
@@ -1462,13 +1434,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 || currentTracks.isTypeSupported(C.TRACK_TYPE_TEXT, false);
         if (getPlayer().getTrackSelector().getCurrentMappedTrackInfo() == null
                 || !trackTypeTextSupported) {
-            if (hasExtractedSubtitleStreams()) {
-                buildCaptionMenu(Collections.emptyList());
-                binding.captionTextView.setText(R.string.caption_none);
-                binding.captionTextView.setVisibility(View.VISIBLE);
-            } else {
-                binding.captionTextView.setVisibility(View.GONE);
-            }
+            binding.captionTextView.setVisibility(View.GONE);
             return;
         }
 
@@ -1500,14 +1466,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
             binding.captionTextView.setText(selectedTracks.get().language);
         }
         binding.captionTextView.setVisibility(
-                availableLanguages.isEmpty() && !hasExtractedSubtitleStreams()
-                        ? View.GONE : View.VISIBLE);
-    }
-
-    private boolean hasExtractedSubtitleStreams() {
-        return player.getCurrentStreamInfo()
-                .map(info -> info.getSubtitles() != null && !info.getSubtitles().isEmpty())
-                .orElse(false);
+                availableLanguages.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     @Override
@@ -1529,6 +1488,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
      */
     protected abstract void setupSubtitleView(float captionScale);
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Click listeners
@@ -1609,294 +1569,26 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return false;
     }
 
-    @Nullable
-    private Context resolvePlayerDialogContext() {
-        final Optional<MainPlayerUi> mainPlayerUi = player.UIs().get(MainPlayerUi.class);
-        if (mainPlayerUi.isPresent()) {
-            return mainPlayerUi.get().getParentActivity()
-                    .map(activity -> (Context) activity)
-                    .orElse(null);
-        }
-
-        Context currentContext = binding.moreOptionsButton.getContext();
-        while (currentContext instanceof ContextWrapper) {
-            if (currentContext instanceof Activity) {
-                return currentContext;
-            }
-            final Context baseContext = ((ContextWrapper) currentContext).getBaseContext();
-            if (baseContext == currentContext) {
-                break;
-            }
-            currentContext = baseContext;
-        }
-        return null;
-    }
-
     private void onMoreOptionsClicked() {
         if (DEBUG) {
             Log.d(TAG, "onMoreOptionsClicked() called");
         }
 
-        final Context dialogContext = resolvePlayerDialogContext();
-        if (dialogContext == null) {
-            Log.w(TAG, "Cannot show player settings without an attached Activity");
-            return;
-        }
-        final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
-        dialog.setContentView(R.layout.youtube_settings_menu);
-        dialog.setCanceledOnTouchOutside(true);
-        settingsDialog = dialog;
+        final boolean isMoreControlsVisible =
+                binding.secondaryControls.getVisibility() == View.VISIBLE;
 
-        setSettingsValue(dialog, R.id.speed_value, formatSpeed(player.getPlaybackSpeed()));
-        setSettingsValue(dialog, R.id.quality_value, player.getSelectedVideoStream()
-                .map(VideoStream::getResolution).orElse("Auto"));
-        setSettingsValue(dialog, R.id.audio_value, player.getSelectedAudioStream()
-                .map(stream -> Localization.audioTrackName(dialogContext, stream))
-                .orElse("Default"));
-        setSettingsValue(dialog, R.id.subtitles_value, binding.captionTextView.getText());
-        setSettingsValue(dialog, R.id.repeat_value, repeatModeLabel());
-
-        dialog.findViewById(R.id.menu_playback_speed).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            if (playbackSpeedPopupMenu != null) {
-                playbackSpeedPopupMenu.show();
-                isSomePopupMenuVisible = true;
-            }
-        });
-        dialog.findViewById(R.id.menu_video_quality).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            showQualitySelectionDialog();
-        });
-        dialog.findViewById(R.id.menu_audio_track).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            if (audioTrackPopupMenu != null) {
-                onAudioTracksClicked();
-            }
-        });
-        dialog.findViewById(R.id.menu_subtitles).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            onCaptionClicked();
-        });
-        dialog.findViewById(R.id.menu_repeat).setOnClickListener(view -> {
-            dismissSettingsDialog();
-            onRepeatClicked();
-            isSomePopupMenuVisible = false;
-        });
-
-        dialog.setOnDismissListener(ignored -> {
-            if (settingsDialog == dialog) {
-                settingsDialog = null;
-            }
-            isSomePopupMenuVisible = false;
-        });
-
-        final android.view.Window window = dialog.getWindow();
-        if (window != null) {
-            final float density = dialogContext.getResources().getDisplayMetrics().density;
-            window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            final WindowManager.LayoutParams attributes = window.getAttributes();
-            attributes.width = (int) (280 * density + 0.5f);
-            attributes.height = WindowManager.LayoutParams.WRAP_CONTENT;
-            attributes.gravity = Gravity.BOTTOM | Gravity.END;
-            attributes.x = (int) (16 * density + 0.5f);
-            attributes.y = (int) (64 * density + 0.5f);
-            attributes.dimAmount = 0.5f;
-            window.setAttributes(attributes);
-        }
-
-        isSomePopupMenuVisible = true;
-        if (!showPlayerDialogSafely(dialog)) {
-            if (settingsDialog == dialog) {
-                settingsDialog = null;
-            }
-            isSomePopupMenuVisible = false;
-            return;
-        }
+        animateRotation(binding.moreOptionsButton, DEFAULT_CONTROLS_DURATION,
+                isMoreControlsVisible ? 0 : 180);
+        animate(binding.secondaryControls, !isMoreControlsVisible, DEFAULT_CONTROLS_DURATION,
+                AnimationType.SLIDE_AND_ALPHA, 0, () -> {
+                    // Fix for a ripple effect on background drawable.
+                    // When view returns from GONE state it takes more milliseconds than returning
+                    // from INVISIBLE state. And the delay makes ripple background end to fast
+                    if (isMoreControlsVisible) {
+                        binding.secondaryControls.setVisibility(View.INVISIBLE);
+                    }
+                });
         showControls(DEFAULT_CONTROLS_DURATION);
-    }
-
-    /**
-     * Shows a player dialog only while its Activity context is still valid.
-     * The exception guard covers the race where the Activity is destroyed after the check.
-     *
-     * @param dialog dialog to show
-     * @return whether the dialog was shown successfully
-     */
-    private boolean showPlayerDialogSafely(@NonNull final Dialog dialog) {
-        if (isDestroyed) {
-            Log.w(TAG, "Skip showing player dialog because the player UI is destroyed");
-            return false;
-        }
-
-        Context currentContext = dialog.getContext();
-        boolean hasActivityContext = false;
-        while (currentContext instanceof ContextWrapper) {
-            if (currentContext instanceof Activity) {
-                final Activity activity = (Activity) currentContext;
-                if (activity.isFinishing() || activity.isDestroyed()) {
-                    return false;
-                }
-                hasActivityContext = true;
-                break;
-            }
-            final Context baseContext = ((ContextWrapper) currentContext).getBaseContext();
-            if (baseContext == currentContext) {
-                break;
-            }
-            currentContext = baseContext;
-        }
-        if (!hasActivityContext) {
-            Log.w(TAG, "Cannot show player dialog because its context is not an Activity");
-            return false;
-        }
-
-        try {
-            dialog.show();
-            return dialog.isShowing();
-        } catch (final WindowManager.BadTokenException exception) {
-            Log.w(TAG, "Could not show player dialog because its window is no longer valid",
-                    exception);
-            return false;
-        }
-    }
-
-    private void setSettingsValue(@NonNull final Dialog dialog, final int viewId,
-                                  @Nullable final CharSequence value) {
-        final TextView textView = dialog.findViewById(viewId);
-        if (textView != null && value != null) {
-            textView.setText(value);
-        }
-    }
-
-    private String repeatModeLabel() {
-        switch (player.getRepeatMode()) {
-            case REPEAT_MODE_ONE:
-                return "One";
-            case REPEAT_MODE_ALL:
-                return "All";
-            default:
-                return "Off";
-        }
-    }
-
-    private void dismissSettingsDialog() {
-        if (settingsDialog != null) {
-            final Dialog dialog = settingsDialog;
-            settingsDialog = null;
-            if (dialog.isShowing()) {
-                dialog.dismiss();
-            }
-        }
-    }
-
-    private void dismissQualityDialog() {
-        if (qualityDialog != null) {
-            final Dialog dialog = qualityDialog;
-            qualityDialog = null;
-            if (dialog.isShowing()) {
-                dialog.dismiss();
-            }
-        }
-    }
-
-    private void showQualitySelectionDialog() {
-        final List<VideoStream> availableStreams = Optional.ofNullable(player.getCurrentMetadata())
-                .flatMap(MediaItemTag::getMaybeQuality)
-                .map(MediaItemTag.Quality::getSortedVideoStreams)
-                .orElse(Collections.emptyList());
-        if (availableStreams.isEmpty()) {
-            isSomePopupMenuVisible = false;
-            return;
-        }
-
-        final int selectedStreamIndex = Optional.ofNullable(player.getCurrentMetadata())
-                .flatMap(MediaItemTag::getMaybeQuality)
-                .map(MediaItemTag.Quality::getSelectedVideoStreamIndex)
-                .orElse(-1);
-        final Context dialogContext = resolvePlayerDialogContext();
-        if (dialogContext == null) {
-            Log.w(TAG, "Cannot show quality selection without an attached Activity");
-            return;
-        }
-        final Dialog dialog = new Dialog(dialogContext, R.style.DarkDialogTheme);
-        qualityDialog = dialog;
-        dialog.setContentView(R.layout.youtube_quality_menu);
-        final LinearLayout options = dialog.findViewById(R.id.quality_options_container);
-        final float density = dialogContext.getResources().getDisplayMetrics().density;
-        final int rowHeight = (int) (48 * density + 0.5f);
-        final int horizontalPadding = (int) (16 * density + 0.5f);
-        final int checkWidth = (int) (24 * density + 0.5f);
-
-        dialog.findViewById(R.id.quality_header).setOnClickListener(view -> dialog.dismiss());
-        for (int i = 0; i < availableStreams.size(); i++) {
-            final int streamIndex = i;
-            final VideoStream stream = availableStreams.get(i);
-            final boolean selected = i == selectedStreamIndex;
-            final LinearLayout row = new LinearLayout(dialogContext);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setMinimumHeight(rowHeight);
-            row.setPadding(horizontalPadding, 0, horizontalPadding, 0);
-            row.setBackgroundResource(android.R.drawable.list_selector_background);
-
-            final TextView checkmark = new TextView(dialogContext);
-            checkmark.setText(selected ? "✓" : "");
-            checkmark.setTextColor(Color.WHITE);
-            checkmark.setTextSize(18);
-            row.addView(checkmark, new LinearLayout.LayoutParams(checkWidth,
-                    WindowManager.LayoutParams.WRAP_CONTENT));
-
-            final TextView label = new TextView(context);
-            label.setText(stream.getResolution());
-            label.setTextColor(Color.WHITE);
-            label.setTextSize(14);
-            final LinearLayout.LayoutParams labelParams = new LinearLayout.LayoutParams(
-                    0, WindowManager.LayoutParams.WRAP_CONTENT, 1);
-            labelParams.setMarginStart(horizontalPadding);
-            row.addView(label, labelParams);
-
-            row.setContentDescription(stream.getResolution());
-            row.setOnClickListener(view -> {
-                if (streamIndex != selectedStreamIndex) {
-                    player.setPlaybackQuality(stream.getResolution());
-                    binding.qualityTextView.setText(stream.getResolution());
-                }
-                dialog.dismiss();
-            });
-            options.addView(row, new LinearLayout.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT, rowHeight));
-        }
-
-        dialog.setOnDismissListener(ignored -> {
-            if (qualityDialog == dialog) {
-                qualityDialog = null;
-            }
-            isSomePopupMenuVisible = false;
-            if (!isDestroyed && player.isPlaying()) {
-                hideControls(DEFAULT_CONTROLS_DURATION, 0);
-                hideSystemUIIfNeeded();
-            }
-        });
-        final android.view.Window window = dialog.getWindow();
-        if (window != null) {
-            window.setBackgroundDrawableResource(android.R.color.transparent);
-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
-            final WindowManager.LayoutParams attributes = window.getAttributes();
-            attributes.width = (int) (280 * density + 0.5f);
-            attributes.height = Math.min(
-                    (int) ((availableStreams.size() * 48 + 64) * density + 0.5f),
-                    dialogContext.getResources().getDisplayMetrics().heightPixels * 3 / 4);
-            attributes.dimAmount = 0.5f;
-            window.setAttributes(attributes);
-        }
-        isSomePopupMenuVisible = true;
-        if (!showPlayerDialogSafely(dialog)) {
-            if (qualityDialog == dialog) {
-                qualityDialog = null;
-            }
-            isSomePopupMenuVisible = false;
-        }
     }
 
     private void onPlayWithKodiClicked() {
@@ -1911,6 +1603,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
                 ShareUtils.openUrlInBrowser(player.getContext(), streamInfo.getOriginalUrl()));
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Video size
@@ -1937,6 +1630,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         binding.surfaceView.setAspectRatio(((float) videoSize.width) / videoSize.height);
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // SurfaceHolderCallback helpers
@@ -1983,6 +1677,7 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         surfaceIsSetup = false;
     }
     //endregion
+
 
     /*//////////////////////////////////////////////////////////////////////////
     // Getters
