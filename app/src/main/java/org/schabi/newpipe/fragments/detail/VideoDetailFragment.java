@@ -1321,6 +1321,10 @@ public final class VideoDetailFragment
                         binding.playerPlaceholder.addView(playerUi.getBinding().getRoot());
                     }
                     playerUi.setupVideoSurfaceIfNeeded();
+                    if (DeviceUtils.isLandscape(requireContext())
+                            && !DeviceUtils.isTablet(activity)) {
+                        playerUi.checkLandscape();
+                    }
                 }
             });
         });
@@ -1947,6 +1951,13 @@ public final class VideoDetailFragment
             binding.detailContentRootLayout.setVisibility(View.GONE);
             binding.viewPager.setVisibility(View.GONE);
             binding.tabLayout.setVisibility(View.GONE);
+
+            final int fullHeight = (DeviceUtils.isInMultiWindow(activity)
+                    ? requireView()
+                    : activity.getWindow().getDecorView()).getHeight();
+            if (fullHeight > 0) {
+                setHeightThumbnail(fullHeight, getResources().getDisplayMetrics());
+            }
         } else {
             showSystemUi();
 
