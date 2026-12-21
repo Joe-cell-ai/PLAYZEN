@@ -40,6 +40,7 @@ import org.schabi.newpipe.player.Player;
 import org.schabi.newpipe.player.gesture.BasePlayerGestureListener;
 import org.schabi.newpipe.player.gesture.PopupPlayerGestureListener;
 import org.schabi.newpipe.player.helper.PlayerHelper;
+import org.schabi.newpipe.util.DeviceUtils;
 
 public final class PopupPlayerUi extends VideoPlayerUi {
     private static final String TAG = PopupPlayerUi.class.getSimpleName();
@@ -161,33 +162,29 @@ public final class PopupPlayerUi extends VideoPlayerUi {
 
     @Override
     protected void setupElementsVisibility() {
-        // Keep the popup compact: title, close and expand actions at the top;
-        // the shared player controls and seek timeline remain in their normal layers.
         binding.fullScreenButton.setVisibility(View.VISIBLE);
-        binding.playerCloseButton.setVisibility(View.VISIBLE);
         binding.screenRotationButton.setVisibility(View.GONE);
         binding.resizeTextView.setVisibility(View.GONE);
-        binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.VISIBLE);
-        binding.qualityTextView.setVisibility(View.GONE);
-        binding.playbackSpeed.setVisibility(View.GONE);
-        binding.audioTrackTextView.setVisibility(View.GONE);
+        binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.GONE);
         binding.queueButton.setVisibility(View.GONE);
         binding.segmentsButton.setVisibility(View.GONE);
         binding.moreOptionsButton.setVisibility(View.GONE);
         binding.topControls.setOrientation(LinearLayout.HORIZONTAL);
         binding.primaryControls.getLayoutParams().width = WRAP_CONTENT;
-        binding.secondaryControls.setVisibility(View.GONE);
-        binding.secondaryControls.setAlpha(0.0f);
+        binding.secondaryControls.setAlpha(1.0f);
+        binding.secondaryControls.setVisibility(View.VISIBLE);
+        binding.secondaryControls.setTranslationY(0);
         binding.share.setVisibility(View.GONE);
         binding.playWithKodi.setVisibility(View.GONE);
         binding.openInBrowser.setVisibility(View.GONE);
         binding.switchMute.setVisibility(View.GONE);
+        binding.playerCloseButton.setVisibility(View.GONE);
         binding.topControls.bringToFront();
         binding.topControls.setClickable(false);
         binding.topControls.setFocusable(false);
         binding.bottomControls.bringToFront();
-        binding.playerCloseButton.setOnClickListener(view -> closePopup());
-        // The standard NewPipe control timer continues to hide and reveal all controls.
+        // Workaround that UI elements are pushed off screen
+        binding.audioTrackTextView.setMaxWidth(DeviceUtils.dpToPx(48, context));
         super.setupElementsVisibility();
     }
 
