@@ -1961,12 +1961,11 @@ public final class VideoDetailFragment
         } else {
             showSystemUi();
 
-            if (fullscreenDetailLayoutHidden) {
-                binding.detailContentRootLayout.setVisibility(detailContentRootVisibility);
-                binding.viewPager.setVisibility(viewPagerVisibility);
-                binding.tabLayout.setVisibility(tabLayoutVisibility);
-                fullscreenDetailLayoutHidden = false;
-            }
+            binding.detailContentRootLayout.setVisibility(View.VISIBLE);
+            binding.viewPager.setVisibility(View.VISIBLE);
+            fullscreenDetailLayoutHidden = false;
+            updateTabLayoutVisibility();
+            setHeightThumbnail();
         }
 
         if (binding.relatedItemsLayout != null) {
