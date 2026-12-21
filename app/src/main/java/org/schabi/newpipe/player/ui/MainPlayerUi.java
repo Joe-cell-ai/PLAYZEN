@@ -298,10 +298,16 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         closeItemsList();
         showHideKodiButton();
-        // Provide a direct fullscreen action that works even when auto-rotation is disabled.
+        // Rotate to landscape fullscreen on phones, or toggle directly on tablets/vertical videos.
         binding.fullScreenButton.setVisibility(View.VISIBLE);
-        binding.fullScreenButton.setOnClickListener(
-                makeOnClickListener(() -> toggleFullscreen()));
+        binding.fullScreenButton.setOnClickListener(makeOnClickListener(() -> {
+            if (!isVerticalVideo && !DeviceUtils.isTablet(context)) {
+                player.getFragmentListener()
+                        .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
+            } else {
+                toggleFullscreen();
+            }
+        }));
         setupScreenRotationButton();
         binding.resizeTextView.setVisibility(View.VISIBLE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.VISIBLE);
@@ -1014,9 +1020,12 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     }
 
     public boolean isLandscape() {
-        // DisplayMetrics from activity context knows about MultiWindow feature
-        // while DisplayMetrics from app context doesn't
-        return DeviceUtils.isLandscape(getParentContext().orElse(player.getService()));
+        final Context ctx = getParentContext()
+                .orElseGet(() -> player.getFragmentListener()
+                        .filter(androidx.fragment.app.Fragment.class::isInstance)
+                        .map(f -> ((androidx.fragment.app.Fragment) f).getContext())
+                        .orElse(context));
+        return DeviceUtils.isLandscape(ctx);
     }
     //endregion
 }
