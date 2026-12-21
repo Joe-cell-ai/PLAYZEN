@@ -44,7 +44,6 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.google.android.exoplayer2.ui.AspectRatioFrameLayout;
 import com.google.android.exoplayer2.ui.SubtitleView;
 import com.google.android.exoplayer2.video.VideoSize;
 
@@ -298,16 +297,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
 
         closeItemsList();
         showHideKodiButton();
-        // Rotate to landscape fullscreen on phones, or toggle directly on tablets/vertical videos.
-        binding.fullScreenButton.setVisibility(View.VISIBLE);
-        binding.fullScreenButton.setOnClickListener(makeOnClickListener(() -> {
-            if (!isVerticalVideo && !DeviceUtils.isTablet(context)) {
-                player.getFragmentListener()
-                        .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
-            } else {
-                toggleFullscreen();
-            }
-        }));
+        binding.fullScreenButton.setVisibility(View.GONE);
         setupScreenRotationButton();
         binding.resizeTextView.setVisibility(View.VISIBLE);
         binding.getRoot().findViewById(R.id.metadataView).setVisibility(View.VISIBLE);
@@ -316,9 +306,7 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
         binding.primaryControls.getLayoutParams().width = MATCH_PARENT;
         binding.secondaryControls.setVisibility(View.INVISIBLE);
         binding.moreOptionsButton.setImageDrawable(AppCompatResources.getDrawable(context,
-                R.drawable.ic_settings));
-        binding.moreOptionsButton.setContentDescription(context.getString(R.string.settings));
-        binding.secondaryControls.setVisibility(View.GONE);
+                R.drawable.ic_expand_more));
         binding.share.setVisibility(View.VISIBLE);
         binding.openInBrowser.setVisibility(View.VISIBLE);
         binding.switchMute.setVisibility(View.VISIBLE);
@@ -959,16 +947,10 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
             // how controls changes it's position from `0` to `nav bar height` padding.
             // So just hide the controls to hide this visual inconsistency
             hideControls(0, 0);
-            // Fill the fullscreen viewport while preserving the video's aspect ratio.
-            // ZOOM crops only the overflow instead of leaving side/top letterboxing.
-            setResizeMode(AspectRatioFrameLayout.RESIZE_MODE_ZOOM);
         } else {
             // Apply window insets because Android will not do it when orientation changes
             // from landscape to portrait (open vertical video to reproduce)
             binding.playbackControlRoot.setPadding(0, 0, 0, 0);
-            // Restore the user's saved resize preference outside fullscreen. If they changed
-            // Screen fit from the settings menu while fullscreen, the newly saved mode is used.
-            setResizeMode(PlayerHelper.retrieveResizeModeFromPrefs(player));
         }
         fragmentListener.onFullscreenStateChanged(isFullscreen);
 
@@ -1020,12 +1002,9 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     }
 
     public boolean isLandscape() {
-        final Context ctx = getParentContext()
-                .orElseGet(() -> player.getFragmentListener()
-                        .filter(androidx.fragment.app.Fragment.class::isInstance)
-                        .map(f -> ((androidx.fragment.app.Fragment) f).getContext())
-                        .orElse(context));
-        return DeviceUtils.isLandscape(ctx);
+        // DisplayMetrics from activity context knows about MultiWindow feature
+        // while DisplayMetrics from app context doesn't
+        return DeviceUtils.isLandscape(getParentContext().orElse(player.getService()));
     }
     //endregion
 }
