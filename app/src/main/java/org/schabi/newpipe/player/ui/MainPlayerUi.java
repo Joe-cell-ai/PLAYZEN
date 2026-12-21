@@ -157,16 +157,15 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     protected void initListeners() {
         super.initListeners();
 
-        binding.screenRotationButton.setOnClickListener(makeOnClickListener(() -> {
-            // Only if it's not a vertical video or vertical video but in landscape with locked
-            // orientation a screen orientation can be changed automatically
-            if (!isVerticalVideo || (isLandscape() && globalScreenOrientationLocked(context))) {
-                player.getFragmentListener()
-                        .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
-            } else {
-                toggleFullscreen();
-            }
-        }));
+        binding.screenRotationButton.setOnClickListener(view -> {
+    if (!isVerticalVideo
+            || (isLandscape() && globalScreenOrientationLocked(context))) {
+        player.getFragmentListener()
+                .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
+    } else {
+        toggleFullscreen();
+    }
+});
         binding.queueButton.setOnClickListener(v -> onQueueClicked());
         binding.segmentsButton.setOnClickListener(v -> onSegmentsClicked());
 
