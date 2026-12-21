@@ -13,7 +13,6 @@ import org.schabi.newpipe.MainActivity
 import org.schabi.newpipe.ktx.AnimationType
 import org.schabi.newpipe.ktx.animate
 import org.schabi.newpipe.player.ui.PopupPlayerUi
-import org.schabi.newpipe.util.NavigationHelper
 
 class PopupPlayerGestureListener(
     private val playerUi: PopupPlayerUi
@@ -217,9 +216,11 @@ class PopupPlayerGestureListener(
             return false
         }
 
-        val playQueue = player.playQueue ?: return false
-        player.setRecovery()
-        NavigationHelper.playOnMainPlayer(player.context, playQueue, true)
+        if (playerUi.isControlsVisible) {
+            playerUi.hideControls(150, 0)
+        } else {
+            playerUi.showControlsThenHide()
+        }
         return true
     }
 
