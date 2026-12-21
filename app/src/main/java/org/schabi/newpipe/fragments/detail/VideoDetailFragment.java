@@ -442,6 +442,10 @@ public final class VideoDetailFragment
 
     @Override
     public void onDestroyView() {
+        fullscreenDetailLayoutHidden = false;
+        detailContentRootVisibility = View.VISIBLE;
+        viewPagerVisibility = View.VISIBLE;
+        tabLayoutVisibility = View.VISIBLE;
         super.onDestroyView();
         binding = null;
     }
@@ -723,6 +727,15 @@ public final class VideoDetailFragment
             restoreDefaultOrientation();
             setAutoPlay(false);
             return true;
+        }
+
+        // Recover a stale hidden layout without trapping the Back button.
+        if (fullscreenDetailLayoutHidden && binding != null) {
+            fullscreenDetailLayoutHidden = false;
+            binding.detailContentRootLayout.setVisibility(View.VISIBLE);
+            binding.viewPager.setVisibility(
+                    currentInfo != null ? View.VISIBLE : View.GONE);
+            updateTabLayoutVisibility();
         }
 
         // If we have something in history of played items we replay it here
@@ -1929,16 +1942,14 @@ public final class VideoDetailFragment
     }
 
     @Override
-    public void onFullscreenStateChanged(final boolean fullscreen) {
+public void onFullscreenStateChanged(final boolean fullscreen) {
         if (binding == null || !isAdded() || getActivity() == null) {
             return;
         }
         setupBrightness();
-
         if (fullscreen) {
             hideSystemUiIfNeeded();
             binding.overlayPlayPauseButton.requestFocus();
-
             if (!fullscreenDetailLayoutHidden) {
                 detailContentRootVisibility = binding.detailContentRootLayout.getVisibility();
                 viewPagerVisibility = binding.viewPager.getVisibility();
@@ -1948,33 +1959,26 @@ public final class VideoDetailFragment
             binding.detailContentRootLayout.setVisibility(View.GONE);
             binding.viewPager.setVisibility(View.GONE);
             binding.tabLayout.setVisibility(View.GONE);
-
-            // The decor height can still belong to the previous orientation here.
-            // setHeightThumbnail() measures the fullscreen viewport on the next pre-draw,
-            // after Android has completed the landscape layout pass.
         } else {
             showSystemUi();
-
-            binding.detailContentRootLayout.setVisibility(
-                    fullscreenDetailLayoutHidden ? detailContentRootVisibility : View.VISIBLE);
-            binding.viewPager.setVisibility(
-                    fullscreenDetailLayoutHidden ? viewPagerVisibility : View.VISIBLE);
-            binding.tabLayout.setVisibility(
-                    fullscreenDetailLayoutHidden ? tabLayoutVisibility : View.VISIBLE);
             fullscreenDetailLayoutHidden = false;
+            binding.detailContentRootLayout.setVisibility(
+                    currentInfo != null ? View.VISIBLE : detailContentRootVisibility);
+            binding.viewPager.setVisibility(
+                    currentInfo != null ? View.VISIBLE : viewPagerVisibility);
+            binding.tabLayout.setVisibility(tabLayoutVisibility);
             updateTabLayoutVisibility();
-            setHeightThumbnail();
+            binding.getRoot().post(() -> {
+                if (binding != null && isAdded()) {
+                    setHeightThumbnail();
+                }
+            });
         }
-
         if (binding.relatedItemsLayout != null) {
-            if (showRelatedItems) {
-                binding.relatedItemsLayout.setVisibility(fullscreen ? View.GONE : View.VISIBLE);
-            } else {
-                binding.relatedItemsLayout.setVisibility(View.GONE);
-            }
+            binding.relatedItemsLayout.setVisibility(
+                    showRelatedItems && !fullscreen ? View.VISIBLE : View.GONE);
         }
         scrollToTop();
-
         tryAddVideoPlayerView();
     }
 
