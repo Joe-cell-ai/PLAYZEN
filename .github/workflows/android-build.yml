@@ -51,7 +51,7 @@ jobs:
         shell: bash
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon :app:runCheckstyle --stacktrace --info
+          ./gradlew --no-daemon testDebugUnitTest
 
       - name: Configure persistent PLAYZEN APK signing
         shell: bash
