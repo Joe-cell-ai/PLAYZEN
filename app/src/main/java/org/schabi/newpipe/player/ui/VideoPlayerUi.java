@@ -283,7 +283,6 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
 
                     // If we added padding to the fast seek overlay, too, it would not go under the
                     // system ui. Instead we apply negative margins equal to the window insets of
-                    // the opposite side, so that the view covers all of the player (overflowing on
                     // some sides) and its center coincides with the center of other controls.
                     final RelativeLayout.LayoutParams fastSeekParams = (RelativeLayout.LayoutParams)
                             binding.fastSeekOverlay.getLayoutParams();
@@ -1998,3 +1997,4 @@ public abstract class VideoPlayerUi extends PlayerUi implements SeekBar.OnSeekBa
         return gestureDetector;
     }
     //endregion
+}
