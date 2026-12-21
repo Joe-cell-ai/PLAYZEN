@@ -443,8 +443,33 @@ public final class HomeFragment extends DefaultKioskFragment {
             }
         }
         if (SECTION_FOR_YOU.equals(selectedSection)) {
-            visibleItems.sort((left, right) -> Integer.compare(
-                    recommendationScore(right), recommendationScore(left)));
+            // Preserve discovery order for new users without personalization signals.
+            if (!channelAffinity.isEmpty() || !topicAffinity.isEmpty()
+                    || !searchInterests.isEmpty()) {
+                visibleItems.sort((left, right) -> Integer.compare(
+                        recommendationScore(right), recommendationScore(left)));
+            }
+            final List<InfoItem> diversified = new ArrayList<>(visibleItems.size());
+            final List<InfoItem> deferred = new ArrayList<>();
+            final Map<String, Integer> seenChannels = new HashMap<>();
+            final Set<String> seenStreams = new HashSet<>();
+            for (final InfoItem item : visibleItems) {
+                final StreamInfoItem stream = (StreamInfoItem) item;
+                if (!seenStreams.add(streamKey(stream.getServiceId(), stream.getUrl()))) {
+                    continue;
+                }
+                final String channel = normalize(stream.getUploaderName());
+                final int seen = seenChannels.getOrDefault(channel, 0);
+                if (!channel.isEmpty() && seen >= 2) {
+                    deferred.add(item);
+                } else {
+                    diversified.add(item);
+                    seenChannels.put(channel, seen + 1);
+                }
+            }
+            diversified.addAll(deferred);
+            visibleItems.clear();
+            visibleItems.addAll(diversified);
         }
         infoListAdapter.notifyDataSetChanged();
     }
