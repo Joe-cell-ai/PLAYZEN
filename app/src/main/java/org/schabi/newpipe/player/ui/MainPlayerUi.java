@@ -157,15 +157,16 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     protected void initListeners() {
         super.initListeners();
 
-        binding.screenRotationButton.setOnClickListener(view -> {
-    if (!isVerticalVideo
-            || (isLandscape() && globalScreenOrientationLocked(context))) {
-        player.getFragmentListener()
-                .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
-    } else {
-        toggleFullscreen();
-    }
-});
+        binding.screenRotationButton.setOnClickListener(makeOnClickListener(() -> {
+            // Only if it's not a vertical video or vertical video but in landscape with locked
+            // orientation a screen orientation can be changed automatically
+            if (!isVerticalVideo || (isLandscape() && globalScreenOrientationLocked(context))) {
+                player.getFragmentListener()
+                        .ifPresent(PlayerServiceEventListener::onScreenRotationButtonClicked);
+            } else {
+                toggleFullscreen();
+            }
+        }));
         binding.queueButton.setOnClickListener(v -> onQueueClicked());
         binding.segmentsButton.setOnClickListener(v -> onSegmentsClicked());
 
@@ -967,16 +968,11 @@ public final class MainPlayerUi extends VideoPlayerUi implements View.OnLayoutCh
     }
 
     public void checkLandscape() {
-        // check if landscape is correct
-        final boolean videoInLandscapeButNotInFullscreen = isLandscape()
+        final boolean shouldEnterFullscreen = isLandscape()
                 && !isFullscreen
-                && !player.isAudioOnly();
-        final boolean notPaused = player.getCurrentState() != STATE_COMPLETED
-                && player.getCurrentState() != STATE_PAUSED;
-
-        if (videoInLandscapeButNotInFullscreen
-                && notPaused
-                && !DeviceUtils.isTablet(context)) {
+                && !player.isAudioOnly()
+                && !DeviceUtils.isTablet(context);
+        if (shouldEnterFullscreen) {
             toggleFullscreen();
         }
     }
