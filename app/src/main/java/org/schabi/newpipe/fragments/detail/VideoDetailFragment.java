@@ -1369,15 +1369,27 @@ public final class VideoDetailFragment
                     final DisplayMetrics metrics = getResources().getDisplayMetrics();
 
                     if (getView() != null) {
-                        final int height = (DeviceUtils.isInMultiWindow(activity)
-                                ? requireView()
-                                : activity.getWindow().getDecorView()).getHeight();
-                        setHeightThumbnail(height, metrics);
+                        setHeightThumbnail(getFullscreenHeight(metrics), metrics);
                         getView().getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
                     }
                     return false;
                 }
             };
+
+    private int getFullscreenHeight(@NonNull final DisplayMetrics metrics) {
+        final View measured = DeviceUtils.isInMultiWindow(activity)
+                ? requireView()
+                : activity.getWindow().getDecorView();
+        final int width = measured.getWidth();
+        final int height = measured.getHeight();
+        final boolean displayIsPortrait = metrics.heightPixels > metrics.widthPixels;
+        final boolean viewIsPortrait = height > width;
+        if (height > 0 && width > 0 && viewIsPortrait == displayIsPortrait) {
+            return height;
+        }
+        // View size is missing or stale (pre-rotation): use the real current display size.
+        return metrics.heightPixels;
+    }
 
     /**
      * Method which controls the size of thumbnail and the size of main player inside
@@ -1392,9 +1404,8 @@ public final class VideoDetailFragment
         requireView().getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
 
         if (isFullscreen()) {
-            // Always measure fullscreen after the orientation/window-inset layout pass.
-            // A non-zero decor height here may still be the old portrait height, which
-            // leaves the video constrained to the detail-screen thumbnail dimensions.
+            // Apply the best current fullscreen size immediately, then correct it after layout.
+            setHeightThumbnail(getFullscreenHeight(metrics), metrics);
             requireView().getViewTreeObserver().addOnPreDrawListener(preDrawListener);
         } else {
             final int height = (int) (isPortrait
