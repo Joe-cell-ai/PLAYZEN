@@ -53,9 +53,6 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.appcompat.widget.Toolbar;
 import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.content.ContextCompat;
-import androidx.core.view.WindowCompat;
-import androidx.core.view.WindowInsetsCompat;
-import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceManager;
 
@@ -209,11 +206,6 @@ public final class VideoDetailFragment
     @State
     protected boolean autoPlayEnabled = true;
     private boolean forceFullscreen = false;
-
-    private boolean fullscreenDetailLayoutHidden;
-    private int detailContentRootVisibility = View.VISIBLE;
-    private int viewPagerVisibility = View.VISIBLE;
-    private int tabLayoutVisibility = View.VISIBLE;
 
     @Nullable
     private StreamInfo currentInfo = null;
@@ -975,7 +967,7 @@ public final class VideoDetailFragment
             pageAdapter.updateItem(DESCRIPTION_TAB_TAG, new DescriptionFragment(info));
         }
 
-        binding.viewPager.setVisibility(isFullscreen() ? View.GONE : View.VISIBLE);
+        binding.viewPager.setVisibility(View.VISIBLE);
         // make sure the tab layout is visible
         updateTabLayoutVisibility();
         pageAdapter.notifyDataSetUpdate();
@@ -1000,21 +992,13 @@ public final class VideoDetailFragment
             return;
         }
 
-        if (isFullscreen() || pageAdapter.getCount() < 2
-                || binding.viewPager.getVisibility() != View.VISIBLE) {
+        if (pageAdapter.getCount() < 2 || binding.viewPager.getVisibility() != View.VISIBLE) {
             // hide tab layout if there is only one tab or if the view pager is also hidden
             binding.tabLayout.setVisibility(View.GONE);
         } else {
             // call `post()` to be sure `viewPager.getHitRect()`
             // is up to date and not being currently recomputed
             binding.tabLayout.post(() -> {
-                if (binding == null) {
-                    return;
-                }
-                if (isFullscreen() || binding.viewPager.getVisibility() != View.VISIBLE) {
-                    binding.tabLayout.setVisibility(View.GONE);
-                    return;
-                }
                 final var activity = getActivity();
                 if (activity != null) {
                     final Rect pagerHitRect = new Rect();
@@ -1321,10 +1305,6 @@ public final class VideoDetailFragment
                         binding.playerPlaceholder.addView(playerUi.getBinding().getRoot());
                     }
                     playerUi.setupVideoSurfaceIfNeeded();
-                    if (DeviceUtils.isLandscape(requireContext())
-                            && !DeviceUtils.isTablet(activity)) {
-                        playerUi.checkLandscape();
-                    }
                 }
             });
         });
@@ -1377,10 +1357,15 @@ public final class VideoDetailFragment
         requireView().getViewTreeObserver().removeOnPreDrawListener(preDrawListener);
 
         if (isFullscreen()) {
-            // Always measure fullscreen after the orientation/window-inset layout pass.
-            // A non-zero decor height here may still be the old portrait height, which
-            // leaves the video constrained to the detail-screen thumbnail dimensions.
-            requireView().getViewTreeObserver().addOnPreDrawListener(preDrawListener);
+            final int height = (DeviceUtils.isInMultiWindow(activity)
+                    ? requireView()
+                    : activity.getWindow().getDecorView()).getHeight();
+            // Height is zero when the view is not yet displayed like after orientation change
+            if (height != 0) {
+                setHeightThumbnail(height, metrics);
+            } else {
+                requireView().getViewTreeObserver().addOnPreDrawListener(preDrawListener);
+            }
         } else {
             final int height = (int) (isPortrait
                     ? metrics.widthPixels / (16.0f / 9.0f)
@@ -1568,10 +1553,10 @@ public final class VideoDetailFragment
                         info.getViewCount()));
             } else if (info.getStreamType().equals(StreamType.LIVE_STREAM)) {
                 binding.detailViewCountView.setText(Localization
-                        .shortWatchingCount(activity, info.getViewCount()));
+                        .localizeWatchingCount(activity, info.getViewCount()));
             } else {
                 binding.detailViewCountView.setText(Localization
-                        .shortViewCount(activity, info.getViewCount()));
+                        .localizeViewCount(activity, info.getViewCount()));
             }
             binding.detailViewCountView.setVisibility(View.VISIBLE);
         } else {
@@ -1928,36 +1913,18 @@ public final class VideoDetailFragment
 
     @Override
     public void onFullscreenStateChanged(final boolean fullscreen) {
-        if (binding == null || !isAdded() || getActivity() == null) {
+        setupBrightness();
+        if (!isPlayerAndPlayerServiceAvailable()
+                || player.UIs().get(MainPlayerUi.class).isEmpty()
+                || getRoot().map(View::getParent).isEmpty()) {
             return;
         }
-        setupBrightness();
 
         if (fullscreen) {
             hideSystemUiIfNeeded();
             binding.overlayPlayPauseButton.requestFocus();
-
-            if (!fullscreenDetailLayoutHidden) {
-                detailContentRootVisibility = binding.detailContentRootLayout.getVisibility();
-                viewPagerVisibility = binding.viewPager.getVisibility();
-                tabLayoutVisibility = binding.tabLayout.getVisibility();
-                fullscreenDetailLayoutHidden = true;
-            }
-            binding.detailContentRootLayout.setVisibility(View.GONE);
-            binding.viewPager.setVisibility(View.GONE);
-            binding.tabLayout.setVisibility(View.GONE);
-
-            // The decor height can still belong to the previous orientation here.
-            // setHeightThumbnail() measures the fullscreen viewport on the next pre-draw,
-            // after Android has completed the landscape layout pass.
         } else {
             showSystemUi();
-
-            binding.detailContentRootLayout.setVisibility(View.VISIBLE);
-            binding.viewPager.setVisibility(View.VISIBLE);
-            fullscreenDetailLayoutHidden = false;
-            updateTabLayoutVisibility();
-            setHeightThumbnail();
         }
 
         if (binding.relatedItemsLayout != null) {
@@ -2026,18 +1993,14 @@ public final class VideoDetailFragment
             return;
         }
 
-        final android.view.Window window = activity.getWindow();
+        // Prevent jumping of the player on devices with cutout
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.getAttributes().layoutInDisplayCutoutMode =
+            activity.getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
         }
-
-        WindowCompat.setDecorFitsSystemWindows(window, true);
-        final WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(window, window.getDecorView());
-        controller.show(WindowInsetsCompat.Type.systemBars());
-        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
-        window.setStatusBarColor(ThemeHelper.resolveColorFromAttr(
+        activity.getWindow().getDecorView().setSystemUiVisibility(0);
+        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        activity.getWindow().setStatusBarColor(ThemeHelper.resolveColorFromAttr(
                 requireContext(), android.R.attr.colorPrimary));
     }
 
@@ -2050,31 +2013,30 @@ public final class VideoDetailFragment
             return;
         }
 
-        final android.view.Window window = activity.getWindow();
+        // Prevent jumping of the player on devices with cutout
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-            window.getAttributes().layoutInDisplayCutoutMode =
+            activity.getWindow().getAttributes().layoutInDisplayCutoutMode =
                     WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
         }
+        int visibility = View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
 
-        WindowCompat.setDecorFitsSystemWindows(window, false);
-        final WindowInsetsControllerCompat controller =
-                WindowCompat.getInsetsController(window, window.getDecorView());
-        controller.setSystemBarsBehavior(
-                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-
-        // In multi-window mode the status bar must remain visible.
-        int barsToHide = WindowInsetsCompat.Type.navigationBars();
+        // In multiWindow mode status bar is not transparent for devices with cutout
+        // if I include this flag. So without it is better in this case
         final boolean isInMultiWindow = DeviceUtils.isInMultiWindow(activity);
         if (!isInMultiWindow) {
-            barsToHide |= WindowInsetsCompat.Type.statusBars();
+            visibility |= View.SYSTEM_UI_FLAG_FULLSCREEN;
         }
-        controller.hide(barsToHide);
+        activity.getWindow().getDecorView().setSystemUiVisibility(visibility);
 
         if (isInMultiWindow || isFullscreen()) {
-            window.setStatusBarColor(Color.TRANSPARENT);
-            window.setNavigationBarColor(Color.TRANSPARENT);
+            activity.getWindow().setStatusBarColor(Color.TRANSPARENT);
+            activity.getWindow().setNavigationBarColor(Color.TRANSPARENT);
         }
-        window.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
+        activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);
     }
 
     // Listener implementation
