@@ -1011,7 +1011,8 @@ public final class VideoDetailFragment
                 if (binding == null) {
                     return;
                 }
-                if (fullscreenDetailLayoutHidden || isFullscreen() || binding.viewPager.getVisibility() != View.VISIBLE) {
+                if (fullscreenDetailLayoutHidden 
+                        || isFullscreen() || binding.viewPager.getVisibility() != View.VISIBLE) {
                     binding.tabLayout.setVisibility(View.GONE);
                     return;
                 }
