@@ -366,6 +366,28 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
     }
 
     /**
+     * Returns non-sensitive diagnostics for a YouTube videoplayback URL.
+     * Never log the PoToken, signature, visitor data, cookies, or full URL.
+     */
+    @NonNull
+    private static String describeUrl(@NonNull final String url) {
+        final Uri uri = Uri.parse(url);
+        final String pot = uri.getQueryParameter("pot");
+        final String expire = uri.getQueryParameter("expire");
+        long secondsLeft = -1;
+        try {
+            if (expire != null) {
+                secondsLeft = Long.parseLong(expire) - System.currentTimeMillis() / 1000;
+            }
+        } catch (final NumberFormatException ignored) {
+            // Keep -1 when the expiry value is absent or malformed.
+        }
+        return "client=" + uri.getQueryParameter("c")
+                + " hasPot=" + (pot != null && !pot.isEmpty())
+                + " expiresInSec=" + secondsLeft;
+    }
+
+    /**
      * Opens the source to read the specified data.
      */
     @Override
@@ -390,6 +412,9 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
 
         // Check for a valid response code.
         if (responseCode < 200 || responseCode > 299) {
+            if (responseCode == 403) {
+                Log.w("PlayZen403", "403 " + describeUrl(dataSpec.uri.toString()));
+            }
             final Map<String, List<String>> headers = httpURLConnection.getHeaderFields();
             if (responseCode == 416) {
                 final long documentSize = HttpUtil.getDocumentSize(
