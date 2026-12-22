@@ -76,6 +76,7 @@ import com.google.android.exoplayer2.Timeline;
 import com.google.android.exoplayer2.Tracks;
 import com.google.android.exoplayer2.ext.mediasession.MediaSessionConnector;
 import com.google.android.exoplayer2.source.MediaSource;
+import com.google.android.exoplayer2.upstream.HttpDataSource;
 import com.google.android.exoplayer2.text.CueGroup;
 import com.google.android.exoplayer2.trackselection.DefaultTrackSelector;
 import com.google.android.exoplayer2.trackselection.MappingTrackSelector;
@@ -121,6 +122,7 @@ import org.schabi.newpipe.player.ui.PopupPlayerUi;
 import org.schabi.newpipe.player.ui.VideoPlayerUi;
 import org.schabi.newpipe.util.DependentPreferenceHelper;
 import org.schabi.newpipe.util.ExtractorHelper;
+import org.schabi.newpipe.util.InfoCache;
 import org.schabi.newpipe.util.ListHelper;
 import org.schabi.newpipe.util.NavigationHelper;
 import org.schabi.newpipe.util.SerializedCache;
@@ -197,6 +199,8 @@ public final class Player implements PlaybackListener, Listener {
 
     @Nullable
     private PlayQueueItem currentItem;
+    @Nullable
+    private PlayQueueItem last403RetryItem;
     @Nullable
     private MediaItemTag currentMetadata;
     @Nullable
@@ -1567,8 +1571,30 @@ public final class Player implements PlaybackListener, Listener {
                 // switching to the buffering state
                 onBuffering();
                 break;
-            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_BAD_HTTP_STATUS:
+                if (findHttpResponseCode(error) == 403 && playQueue != null) {
+                    final PlayQueueItem failedItem = playQueue.getItem();
+                    if (failedItem != null && failedItem != last403RetryItem) {
+                        // A 403 can mean that YouTube rejected an expired or stale stream URL.
+                        // Evict the cached StreamInfo so the rebuilt media source extracts a fresh
+                        // URL instead of retrying the same rejected videoplayback URL.
+                        last403RetryItem = failedItem;
+                        InfoCache.getInstance().removeInfo(failedItem.getServiceId(),
+                                failedItem.getUrl(), InfoCache.Type.STREAM);
+                        setRecovery();
+                        reloadPlayQueueManager();
+                        isCatchableException = true;
+                        onBuffering();
+                        Log.w(TAG, "YouTube returned HTTP 403; refreshing stream info once");
+                        break;
+                    }
+                }
+                // A second 403 for this queue item is a real source failure; do not loop.
+                if (!exoPlayerIsNull() && playQueue != null) {
+                    playQueue.error();
+                }
+                break;
+            case ERROR_CODE_IO_INVALID_HTTP_CONTENT_TYPE:
             case ERROR_CODE_IO_FILE_NOT_FOUND:
             case ERROR_CODE_IO_NO_PERMISSION:
             case ERROR_CODE_IO_CLEARTEXT_NOT_PERMITTED:
@@ -1604,6 +1630,18 @@ public final class Player implements PlaybackListener, Listener {
         if (fragmentListener != null) {
             fragmentListener.onPlayerError(error, isCatchableException);
         }
+    }
+
+    @SuppressWarnings("ConstantConditions")
+    private static int findHttpResponseCode(@NonNull final Throwable error) {
+        Throwable cause = error;
+        while (cause != null) {
+            if (cause instanceof HttpDataSource.InvalidResponseCodeException) {
+                return ((HttpDataSource.InvalidResponseCodeException) cause).responseCode;
+            }
+            cause = cause.getCause();
+        }
+        return -1;
     }
 
     private void createErrorNotification(@NonNull final PlaybackException error) {
