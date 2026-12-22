@@ -370,6 +370,12 @@ public final class YoutubeHttpDataSource extends BaseDataSource implements HttpD
      * Never log the PoToken, signature, visitor data, cookies, or full URL.
      */
     @NonNull
+    /**
+     * Returns a redacted summary of the YouTube stream URL for HTTP 403 diagnostics.
+     *
+     * @param url stream URL to inspect without logging sensitive query values
+     * @return redacted client, PoToken-presence, and expiry information
+     */
     private static String describeUrl(@NonNull final String url) {
         final Uri uri = Uri.parse(url);
         final String pot = uri.getQueryParameter("pot");
