@@ -1,3 +1,5 @@
+
+}
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -6,31 +8,29 @@ package org.schabi.newpipe.fragments.list.kiosk;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.os.Bundle;
-import android.view.View;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Bundle;
+import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
-
-import androidx.appcompat.widget.AppCompatTextView;
-
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.AppCompatTextView;
 import androidx.preference.PreferenceManager;
 
 import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
 import io.reactivex.rxjava3.core.Single;
 import io.reactivex.rxjava3.disposables.CompositeDisposable;
 import io.reactivex.rxjava3.schedulers.Schedulers;
-
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
 import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.database.history.model.StreamHistoryEntry;
-import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.database.stream.model.StreamStateEntity;
+import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.error.ErrorInfo;
 import org.schabi.newpipe.error.UserAction;
 import org.schabi.newpipe.extractor.InfoItem;
@@ -43,8 +43,15 @@ import org.schabi.newpipe.extractor.kiosk.KioskList;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
 import org.schabi.newpipe.local.feed.FeedDatabaseManager;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
+import org.schabi.newpipe.util.Localization;
 import org.schabi.newpipe.util.ServiceHelper;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -72,6 +79,7 @@ public final class HomeFragment extends DefaultKioskFragment {
     private static final int MAX_HISTORY_SIGNALS = 96;
     private static final int MAX_SEARCH_INTERESTS = 20;
     private static final int MAX_SUBSCRIPTION_ITEMS = 60;
+    private boolean showingSavedList;
     private static final String SECTION_FOR_YOU = "for_you";
     private static final String SECTION_CONTINUE = "continue";
     private static final String SECTION_SUBSCRIPTIONS = "subscriptions";
@@ -114,10 +122,80 @@ public final class HomeFragment extends DefaultKioskFragment {
 
     @Override
     public void handleResult(@NonNull final KioskInfo result) {
+        if (showingSavedList) {
+            showingSavedList = false;
+            if (result.getRelatedItems().isEmpty()) {
+                // Keep the saved list rather than replacing it with nothing.
+                isLoading.set(false);
+                hideLoading();
+                return;
+            }
+            infoListAdapter.clearStreamItemList();
+        }
         super.handleResult(result);
+        saveList(result.getRelatedItems());
         sourceItems.clear();
         sourceItems.addAll(infoListAdapter.getItemsList());
         rankCurrentItems();
+    }
+
+    @Override
+    protected void startLoading(final boolean forceLoad) {
+        super.startLoading(forceLoad); // starts the refresh in the background
+        showingSavedList = false;
+        final List<StreamInfoItem> saved = readSavedList();
+        if (!saved.isEmpty()) {
+            showingSavedList = true;
+            sourceItems.clear();
+            sourceItems.addAll(saved);
+            hideLoading();
+            rankCurrentItems();
+        }
+    }
+
+    private File savedListFile() {
+        final String country = Localization.getPreferredContentCountry(requireContext())
+                .getCountryCode();
+        return new File(requireContext().getCacheDir(),
+                "home_" + serviceId + "_" + kioskId + "_" + country);
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<StreamInfoItem> readSavedList() {
+        final File file = savedListFile();
+        if (!file.exists()) {
+            return Collections.emptyList();
+        }
+        try (ObjectInputStream input = new ObjectInputStream(new FileInputStream(file))) {
+            return (List<StreamInfoItem>) input.readObject();
+        } catch (final IOException | ClassNotFoundException | ClassCastException e) {
+            Log.w(TAG, "Could not read the saved Home list", e);
+            return Collections.emptyList();
+        }
+    }
+
+    private void saveList(final List<StreamInfoItem> items) {
+        if (items.isEmpty()) {
+            return;
+        }
+        final File file = savedListFile();
+        final ArrayList<StreamInfoItem> copy = new ArrayList<>(items);
+        Schedulers.io().scheduleDirect(() -> {
+            try (ObjectOutputStream output =
+                         new ObjectOutputStream(new FileOutputStream(file))) {
+                output.writeObject(copy);
+            } catch (final IOException e) {
+                Log.w(TAG, "Could not save the Home list", e);
+            }
+        });
+    }
+
+    @Override
+    public void showEmptyState() {
+        // The section chips live in the list header. The default empty screen hides the list,
+        // which would leave no way to switch to another section.
+        isLoading.set(false);
+        hideLoading();
     }
 
     @Override
@@ -390,9 +468,7 @@ public final class HomeFragment extends DefaultKioskFragment {
         int historyPosition = 0;
         for (final StreamHistoryEntry entry : recentHistory) {
             final String uploader = normalize(entry.getStreamEntity().getUploader());
-            if (!uploader.isEmpty()) {
-                final int recencyScore = Math.max(1, 24 - Math.min(23, historyPosition / 4));
-                final int repeatScore = (int) Math.min(20L, entry.getRepeatCount());
+            final int repeatScore = (int) Math.min(20L, entry.getRepeatCount());
                 affinity.merge(uploader, recencyScore + repeatScore, Integer::sum);
             }
             historyPosition++;
