@@ -121,14 +121,13 @@ public final class HomeFragment extends DefaultKioskFragment {
     @Override
     public void handleResult(@NonNull final KioskInfo result) {
         if (showingSavedList) {
+            // Keep the list on screen; the new one is used the next time Home loads.
             showingSavedList = false;
-            if (result.getRelatedItems().isEmpty()) {
-                // Keep the saved list rather than replacing it with nothing.
-                isLoading.set(false);
-                hideLoading();
-                return;
-            }
-            infoListAdapter.clearStreamItemList();
+            isLoading.set(false);
+            hideLoading();
+            showListFooter(hasMoreItems());
+            saveList(result.getRelatedItems());
+            return;
         }
         super.handleResult(result);
         saveList(result.getRelatedItems());
@@ -141,11 +140,16 @@ public final class HomeFragment extends DefaultKioskFragment {
     public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad); // starts the refresh in the background
         showingSavedList = false;
+        if (forceLoad) {
+            return; // Pull to refresh shows the new videos.
+        }
         final List<StreamInfoItem> saved = readSavedList();
         if (!saved.isEmpty()) {
             showingSavedList = true;
             sourceItems.clear();
             sourceItems.addAll(saved);
+            infoListAdapter.getItemsList().addAll(saved);
+            infoListAdapter.notifyDataSetChanged();
             hideLoading();
             rankCurrentItems();
         }
@@ -442,8 +446,12 @@ public final class HomeFragment extends DefaultKioskFragment {
                     topicAffinity = signals.topicAffinity;
                     continueItems = signals.continueItems;
                     subscriptionItems = signals.subscriptionItems;
+                    final boolean firstTime = !personalizationReady;
                     personalizationReady = true;
-                    rankCurrentItems();
+                    // Do not re-sort For You every time the user returns from a video.
+                    if (firstTime || !SECTION_FOR_YOU.equals(selectedSection)) {
+                        rankCurrentItems();
+                    }
                 }, throwable -> {
                     // Discovery remains usable when local personalization data is unavailable.
                     personalizationReady = true;
