@@ -27,6 +27,7 @@ import io.reactivex.rxjava3.schedulers.Schedulers;
 
 import org.schabi.newpipe.NewPipeDatabase;
 import org.schabi.newpipe.R;
+import org.schabi.newpipe.database.feed.model.FeedGroupEntity;
 import org.schabi.newpipe.database.history.model.StreamHistoryEntry;
 import org.schabi.newpipe.database.subscription.SubscriptionEntity;
 import org.schabi.newpipe.database.stream.model.StreamStateEntity;
@@ -40,6 +41,7 @@ import org.schabi.newpipe.extractor.exceptions.ExtractionException;
 import org.schabi.newpipe.extractor.kiosk.KioskInfo;
 import org.schabi.newpipe.extractor.kiosk.KioskList;
 import org.schabi.newpipe.extractor.stream.StreamInfoItem;
+import org.schabi.newpipe.local.feed.FeedDatabaseManager;
 import org.schabi.newpipe.local.history.HistoryRecordManager;
 import org.schabi.newpipe.util.ServiceHelper;
 
@@ -74,8 +76,8 @@ public final class HomeFragment extends DefaultKioskFragment {
     private Map<String, Integer> channelAffinity = Collections.emptyMap();
     private List<String> searchInterests = Collections.emptyList();
     private Map<String, Integer> topicAffinity = Collections.emptyMap();
-    private Set<String> subscriptionChannels = Collections.emptySet();
-    private Set<String> unfinishedStreams = Collections.emptySet();
+    private List<StreamInfoItem> continueItems = Collections.emptyList();
+    private List<StreamInfoItem> subscriptionItems = Collections.emptyList();
     private final List<InfoItem> sourceItems = new ArrayList<>();
     private String selectedSection = SECTION_FOR_YOU;
     private boolean personalizationReady;
@@ -84,7 +86,6 @@ public final class HomeFragment extends DefaultKioskFragment {
     public void onCreate(@Nullable final Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         selectDiscoveryKiosk();
-        loadPersonalizationSignals();
     }
 
     @Override
@@ -93,6 +94,9 @@ public final class HomeFragment extends DefaultKioskFragment {
         if (selectDiscoveryKiosk()) {
             reloadContent();
         }
+        // Reload on every return so newly watched videos and feed updates show up.
+        personalizationDisposables.clear();
+        loadPersonalizationSignals();
     }
 
     @Override
@@ -303,12 +307,22 @@ public final class HomeFragment extends DefaultKioskFragment {
                 NewPipeDatabase.getInstance(context).subscriptionDAO().getAll().firstOrError();
         final Single<List<StreamStateEntity>> streamStates =
                 NewPipeDatabase.getInstance(context).streamStateDAO().getAll().firstOrError();
+        // Latest uploads already stored by the subscription feed ("What's New").
+        final Single<List<StreamInfoItem>> feed = new FeedDatabaseManager(context)
+                .getStreams(FeedGroupEntity.GROUP_ALL_ID, true, true, false)
+                .map(streams -> {
+                    final List<StreamInfoItem> items = new ArrayList<>(streams.size());
+                    streams.forEach(s -> items.add(s.getStream().toStreamInfoItem()));
+                    return items;
+                })
+                .defaultIfEmpty(Collections.emptyList());
 
         personalizationDisposables.add(Single.zip(
                 watchHistory,
                 subscriptions,
                 searchHistory,
                 streamStates,
+                feed,
                 HomeFragment::buildPersonalizationSignals
         ).subscribeOn(Schedulers.io())
                 .observeOn(AndroidSchedulers.mainThread())
@@ -316,8 +330,8 @@ public final class HomeFragment extends DefaultKioskFragment {
                     channelAffinity = signals.channelAffinity;
                     searchInterests = signals.searchInterests;
                     topicAffinity = signals.topicAffinity;
-                    subscriptionChannels = signals.subscriptionChannels;
-                    unfinishedStreams = signals.unfinishedStreams;
+                    continueItems = signals.continueItems;
+                    subscriptionItems = signals.subscriptionItems;
                     personalizationReady = true;
                     rankCurrentItems();
                 }, throwable -> {
@@ -331,7 +345,8 @@ public final class HomeFragment extends DefaultKioskFragment {
             final List<StreamHistoryEntry> historyEntries,
             final List<SubscriptionEntity> subscriptions,
             final List<String> searches,
-            final List<StreamStateEntity> streamStates
+            final List<StreamStateEntity> streamStates,
+            final List<StreamInfoItem> feedItems
     ) {
         final Map<String, Integer> affinity = new HashMap<>();
         final List<StreamHistoryEntry> recentHistory = new ArrayList<>(historyEntries);
@@ -371,24 +386,17 @@ public final class HomeFragment extends DefaultKioskFragment {
             topicPosition++;
         }
 
-        final Set<String> subscribedChannels = new HashSet<>();
-        for (final SubscriptionEntity subscription : subscriptions) {
-            final String channel = normalize(subscription.getName());
-            if (!channel.isEmpty()) {
-                subscribedChannels.add(channel);
-            }
-        }
-
         final Map<Long, StreamStateEntity> stateByStream = new HashMap<>();
         for (final StreamStateEntity state : streamStates) {
             stateByStream.put(state.getStreamUid(), state);
         }
-        final Set<String> continueWatching = new HashSet<>();
+        final List<StreamInfoItem> continueWatching = new ArrayList<>();
+        final Set<Long> seenIds = new HashSet<>();
         for (final StreamHistoryEntry entry : recentHistory) {
             final StreamStateEntity state = stateByStream.get(entry.getStreamEntity().getUid());
-            if (state != null && !state.isFinished(entry.getStreamEntity().getDuration())) {
-                continueWatching.add(streamKey(entry.getStreamEntity().getServiceId(),
-                        entry.getStreamEntity().getUrl()));
+            if (state != null && !state.isFinished(entry.getStreamEntity().getDuration())
+                    && seenIds.add(state.getStreamUid())) {
+                continueWatching.add(entry.getStreamEntity().toStreamInfoItem());
             }
         }
 
@@ -408,7 +416,7 @@ public final class HomeFragment extends DefaultKioskFragment {
         }
 
         return new PersonalizationSignals(affinity, interests, topics,
-                subscribedChannels, continueWatching);
+                continueWatching, feedItems);
     }
 
     private static void addTopicTerms(final Map<String, Integer> topics,
@@ -437,11 +445,7 @@ public final class HomeFragment extends DefaultKioskFragment {
 
         final List<InfoItem> visibleItems = infoListAdapter.getItemsList();
         visibleItems.clear();
-        for (final InfoItem item : sourceItems) {
-            if (matchesSelectedSection(item)) {
-                visibleItems.add(item);
-            }
-        }
+        visibleItems.addAll(itemsForSelectedSection());
         if (SECTION_FOR_YOU.equals(selectedSection)) {
             // Preserve discovery order for new users without personalization signals.
             if (!channelAffinity.isEmpty() || !topicAffinity.isEmpty()
@@ -474,18 +478,24 @@ public final class HomeFragment extends DefaultKioskFragment {
         infoListAdapter.notifyDataSetChanged();
     }
 
-    private boolean matchesSelectedSection(final InfoItem item) {
-        if (!(item instanceof StreamInfoItem)) {
-            return false;
-        }
-        final StreamInfoItem stream = (StreamInfoItem) item;
+    private List<InfoItem> itemsForSelectedSection() {
+        final List<InfoItem> items = new ArrayList<>();
         if (SECTION_CONTINUE.equals(selectedSection)) {
-            return unfinishedStreams.contains(streamKey(stream.getServiceId(), stream.getUrl()));
+            items.addAll(continueItems);
+        } else if (SECTION_SUBSCRIPTIONS.equals(selectedSection)) {
+            items.addAll(subscriptionItems);
+        } else {
+            for (final InfoItem item : sourceItems) {
+                if (item instanceof StreamInfoItem) {
+                    items.add(item);
+                }
+            }
+            if (SECTION_FOR_YOU.equals(selectedSection)) {
+                // Duplicates are removed by rankCurrentItems().
+                items.addAll(subscriptionItems);
+            }
         }
-        if (SECTION_SUBSCRIPTIONS.equals(selectedSection)) {
-            return subscriptionChannels.contains(normalize(stream.getUploaderName()));
-        }
-        return true;
+        return items;
     }
 
     private static String streamKey(final int serviceId, @Nullable final String url) {
@@ -520,21 +530,21 @@ public final class HomeFragment extends DefaultKioskFragment {
         private final Map<String, Integer> channelAffinity;
         private final List<String> searchInterests;
         private final Map<String, Integer> topicAffinity;
-        private final Set<String> subscriptionChannels;
-        private final Set<String> unfinishedStreams;
+        private final List<StreamInfoItem> continueItems;
+        private final List<StreamInfoItem> subscriptionItems;
 
         private PersonalizationSignals(
                 final Map<String, Integer> channelAffinity,
                 final List<String> searchInterests,
                 final Map<String, Integer> topicAffinity,
-                final Set<String> subscriptionChannels,
-                final Set<String> unfinishedStreams
+                final List<StreamInfoItem> continueItems,
+                final List<StreamInfoItem> subscriptionItems
         ) {
             this.channelAffinity = channelAffinity;
             this.searchInterests = searchInterests;
             this.topicAffinity = topicAffinity;
-            this.subscriptionChannels = subscriptionChannels;
-            this.unfinishedStreams = unfinishedStreams;
+            this.continueItems = continueItems;
+            this.subscriptionItems = subscriptionItems;
         }
     }
 }
