@@ -1,5 +1,3 @@
-
-}
 /*
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -140,7 +138,7 @@ public final class HomeFragment extends DefaultKioskFragment {
     }
 
     @Override
-    protected void startLoading(final boolean forceLoad) {
+    public void startLoading(final boolean forceLoad) {
         super.startLoading(forceLoad); // starts the refresh in the background
         showingSavedList = false;
         final List<StreamInfoItem> saved = readSavedList();
@@ -468,7 +466,9 @@ public final class HomeFragment extends DefaultKioskFragment {
         int historyPosition = 0;
         for (final StreamHistoryEntry entry : recentHistory) {
             final String uploader = normalize(entry.getStreamEntity().getUploader());
-            final int repeatScore = (int) Math.min(20L, entry.getRepeatCount());
+            if (!uploader.isEmpty()) {
+                final int recencyScore = Math.max(1, 24 - Math.min(23, historyPosition / 4));
+                final int repeatScore = (int) Math.min(20L, entry.getRepeatCount());
                 affinity.merge(uploader, recencyScore + repeatScore, Integer::sum);
             }
             historyPosition++;
