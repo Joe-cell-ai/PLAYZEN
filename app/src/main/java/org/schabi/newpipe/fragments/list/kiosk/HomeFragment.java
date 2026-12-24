@@ -49,6 +49,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -64,13 +65,19 @@ import java.util.function.Supplier;
 public final class HomeFragment extends DefaultKioskFragment {
     private static final String TRENDING = "trending";
     private static final String POPULAR = "popular";
+    private static final String KIOSK_LIVE = "live";
+    private static final String KIOSK_MOVIES = "trending_movies_and_shows";
+    private static final String KIOSK_MUSIC = "trending_music";
     private static final String LIVE = "live";
     private static final int MAX_HISTORY_SIGNALS = 96;
     private static final int MAX_SEARCH_INTERESTS = 20;
+    private static final int MAX_SUBSCRIPTION_ITEMS = 60;
     private static final String SECTION_FOR_YOU = "for_you";
     private static final String SECTION_CONTINUE = "continue";
     private static final String SECTION_SUBSCRIPTIONS = "subscriptions";
-    private static final String SECTION_TRENDING = "trending";
+    private static final String SECTION_LIVE = "live";
+    private static final String SECTION_MOVIES = "movies";
+    private static final String SECTION_MUSIC = "music";
 
     private final CompositeDisposable personalizationDisposables = new CompositeDisposable();
     private Map<String, Integer> channelAffinity = Collections.emptyMap();
@@ -133,8 +140,24 @@ public final class HomeFragment extends DefaultKioskFragment {
             final KioskList kioskList = service.getKioskList();
             final Set<String> availableKiosks = kioskList.getAvailableKiosks();
 
-            String selectedKiosk = kioskList.getDefaultKioskId();
-            if (selectedKiosk == null || selectedKiosk.toLowerCase(Locale.ROOT).contains(LIVE)) {
+            // Category tabs load their own list; For You is built on Music.
+            final String wanted;
+            if (SECTION_LIVE.equals(selectedSection)) {
+                wanted = KIOSK_LIVE;
+            } else if (SECTION_MOVIES.equals(selectedSection)) {
+                wanted = KIOSK_MOVIES;
+            } else if (SECTION_MUSIC.equals(selectedSection)
+                    || SECTION_FOR_YOU.equals(selectedSection) || kioskId.isEmpty()) {
+                wanted = KIOSK_MUSIC;
+            } else {
+                // Continue watching and Subscriptions are local; keep the loaded list.
+                wanted = kioskId;
+            }
+
+            String selectedKiosk = availableKiosks.contains(wanted)
+                    ? wanted : kioskList.getDefaultKioskId();
+            if (!availableKiosks.contains(wanted) && (selectedKiosk == null
+                    || selectedKiosk.toLowerCase(Locale.ROOT).contains(LIVE))) {
                 selectedKiosk = findKiosk(availableKiosks, TRENDING);
                 if (selectedKiosk == null) {
                     selectedKiosk = findKiosk(availableKiosks, POPULAR);
@@ -205,7 +228,9 @@ public final class HomeFragment extends DefaultKioskFragment {
             addSectionChip(sectionRow, R.string.home_section_for_you, SECTION_FOR_YOU);
             addSectionChip(sectionRow, R.string.home_section_continue_watching, SECTION_CONTINUE);
             addSectionChip(sectionRow, R.string.home_section_subscriptions, SECTION_SUBSCRIPTIONS);
-            addSectionChip(sectionRow, R.string.home_section_trending, SECTION_TRENDING);
+            addSectionChip(sectionRow, R.string.home_section_live, SECTION_LIVE);
+            addSectionChip(sectionRow, R.string.home_section_movies, SECTION_MOVIES);
+            addSectionChip(sectionRow, R.string.home_section_music, SECTION_MUSIC);
             scrollView.addView(sectionRow);
             return scrollView;
         };
@@ -227,13 +252,21 @@ public final class HomeFragment extends DefaultKioskFragment {
         chip.setContentDescription(getString(labelId));
         updateSectionChipStyle(chip, selectedSection.equals(section));
         chip.setOnClickListener(view -> {
+            if (selectedSection.equals(section)) {
+                return;
+            }
             selectedSection = section;
             for (int index = 0; index < group.getChildCount(); index++) {
                 final View child = group.getChildAt(index);
                 updateSectionChipStyle(child,
                         section.equals(child.getTag()));
             }
-            rankCurrentItems();
+            if (selectDiscoveryKiosk()) {
+                sourceItems.clear();
+                startLoading(false);
+            } else {
+                rankCurrentItems();
+            }
         });
         chip.setTag(section);
         final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
@@ -312,7 +345,8 @@ public final class HomeFragment extends DefaultKioskFragment {
                 .getStreams(FeedGroupEntity.GROUP_ALL_ID, true, true, false)
                 .map(streams -> {
                     final List<StreamInfoItem> items = new ArrayList<>(streams.size());
-                    streams.forEach(s -> items.add(s.getStream().toStreamInfoItem()));
+                    streams.stream().limit(MAX_SUBSCRIPTION_ITEMS)
+                            .forEach(s -> items.add(s.getStream().toStreamInfoItem()));
                     return items;
                 })
                 .defaultIfEmpty(Collections.emptyList());
@@ -450,8 +484,13 @@ public final class HomeFragment extends DefaultKioskFragment {
             // Preserve discovery order for new users without personalization signals.
             if (!channelAffinity.isEmpty() || !topicAffinity.isEmpty()
                     || !searchInterests.isEmpty()) {
-                visibleItems.sort((left, right) -> Integer.compare(
-                        recommendationScore(right), recommendationScore(left)));
+                // Score each item once; scoring inside the comparator repeats string work.
+                final Map<InfoItem, Integer> scores = new IdentityHashMap<>();
+                for (final InfoItem item : visibleItems) {
+                    scores.put(item, recommendationScore(item));
+                }
+                visibleItems.sort((left, right) ->
+                        Integer.compare(scores.get(right), scores.get(left)));
             }
             final List<InfoItem> diversified = new ArrayList<>(visibleItems.size());
             final List<InfoItem> deferred = new ArrayList<>();
