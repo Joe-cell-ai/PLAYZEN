@@ -933,4 +933,7 @@
     <string name="translating_description">Translating…</string>
     <string name="show_original_description">Show original</string>
     <string name="description_translation_failed">Description translation failed. Check your connection and try again.</string>
+    <string name="home_section_live">Live</string>
+    <string name="home_section_movies">Movies &amp; Shows</string>
+    <string name="home_section_music">Music</string>
 </resources>
